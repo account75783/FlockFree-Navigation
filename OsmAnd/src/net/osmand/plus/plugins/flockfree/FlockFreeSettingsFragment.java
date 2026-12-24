@@ -602,7 +602,8 @@ public class FlockFreeSettingsFragment extends BaseSettingsFragment {
 			return true;
 		}
 		CydHardwareManager.State state = plugin.getCydHardwareManager().getState();
-		boolean cydActive = state == CydHardwareManager.State.SCANNING
+		boolean cydActive = state == CydHardwareManager.State.WAITING
+				|| state == CydHardwareManager.State.SCANNING
 				|| state == CydHardwareManager.State.CONNECTING
 				|| state == CydHardwareManager.State.READY;
 		boolean wifiActive = plugin.getWifiScannerManager().isScanning();

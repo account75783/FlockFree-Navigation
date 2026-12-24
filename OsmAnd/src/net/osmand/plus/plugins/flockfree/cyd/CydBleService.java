@@ -5,8 +5,11 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.bluetooth.BluetoothAdapter;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.os.Binder;
 import android.os.Build;
 import android.os.IBinder;
@@ -16,16 +19,19 @@ import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 
 import net.osmand.PlatformUtil;
+import net.osmand.plus.OsmAndLocationProvider;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
 import net.osmand.plus.plugins.PluginsHelper;
 import net.osmand.plus.plugins.flockfree.FlockFreePlugin;
+import net.osmand.plus.utils.AndroidUtils;
 
 import org.apache.commons.logging.Log;
 
 /**
- * Foreground service that keeps the CYD BLE path alive when the app goes to background.
+ * Foreground service that keeps the CYD BLE path and its GPS feed alive when the app goes to
+ * background.
  * <p>
  * The plugin owns the shared {@link CydHardwareManager}. This service keeps a foreground
  * lifetime around that manager and can restart scanning when CYD BLE remains enabled and
@@ -50,6 +56,22 @@ public class CydBleService extends Service {
 	@Nullable
 	private CydHardwareManager hardwareManager;
 	private boolean started;
+	private boolean backgroundGpsAllowed;
+
+	private final BroadcastReceiver bluetoothStateReceiver = new BroadcastReceiver() {
+		@Override
+		public void onReceive(Context context, Intent intent) {
+			int state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR);
+			if (state == BluetoothAdapter.STATE_ON) {
+				maybeStartBackgroundScan();
+			} else if (state == BluetoothAdapter.STATE_TURNING_OFF) {
+				FlockFreePlugin plugin = PluginsHelper.getPlugin(FlockFreePlugin.class);
+				if (plugin != null && plugin.CYD_BLE_ENABLED.get()) {
+					getHardwareManager().onBluetoothTurnedOff();
+				}
+			}
+		}
+	};
 
 	public class CydBleServiceBinder extends Binder {
 		@NonNull
@@ -63,6 +85,10 @@ public class CydBleService extends Service {
 		super.onCreate();
 		app = (OsmandApplication) getApplication();
 		createNotificationChannel();
+		// Exported because the Bluetooth app sends this, not the system itself. Only the system
+		// may use this action, so other apps cannot fake it.
+		AndroidUtils.registerBroadcastReceiver(this, BluetoothAdapter.ACTION_STATE_CHANGED,
+				bluetoothStateReceiver, true);
 	}
 
 	@Override
@@ -73,20 +99,23 @@ public class CydBleService extends Service {
 			return START_NOT_STICKY;
 		}
 		if (started) {
+			if (!backgroundGpsAllowed) {
+				// Started without GPS earlier, for example before location permission was granted
+				enterForegroundWithGps();
+			}
 			maybeStartBackgroundScan();
 			return START_STICKY;
 		}
 		started = true;
-		Notification notification = buildNotification();
 		try {
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-				startForeground(NOTIFICATION_ID, notification,
-						android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
-			} else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-				startForeground(NOTIFICATION_ID, notification,
-						android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
-			} else {
-				startForeground(NOTIFICATION_ID, notification);
+			if (!enterForegroundWithGps()) {
+				Notification notification = buildNotification();
+				if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+					startForeground(NOTIFICATION_ID, notification,
+							ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+				} else {
+					startForeground(NOTIFICATION_ID, notification);
+				}
 			}
 		} catch (Exception e) {
 			LOG.error("Failed to start CydBleService foreground", e);
@@ -98,6 +127,27 @@ public class CydBleService extends Service {
 		return START_STICKY;
 	}
 
+	/**
+	 * Android stops GPS for an app that is not visible unless its foreground service has the
+	 * "location" type. It only accepts that type with location permission, and only if the app was
+	 * visible when it asked for the service.
+	 */
+	private boolean enterForegroundWithGps() {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+				|| !OsmAndLocationProvider.isLocationPermissionAvailable(this)) {
+			return false;
+		}
+		try {
+			startForeground(NOTIFICATION_ID, buildNotification(),
+					ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+							| ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+			backgroundGpsAllowed = true;
+		} catch (Exception e) {
+			LOG.warn("CYD service continues without background GPS", e);
+		}
+		return backgroundGpsAllowed;
+	}
+
 	@Nullable
 	@Override
 	public IBinder onBind(@NonNull Intent intent) {
@@ -106,8 +156,10 @@ public class CydBleService extends Service {
 
 	@Override
 	public void onDestroy() {
+		unregisterReceiver(bluetoothStateReceiver);
 		stopForeground(STOP_FOREGROUND_REMOVE);
 		started = false;
+		backgroundGpsAllowed = false;
 		hardwareManager = null;
 		app = null;
 		super.onDestroy();
@@ -144,6 +196,7 @@ public class CydBleService extends Service {
 			return;
 		}
 		CydHardwareManager manager = getHardwareManager();
+		manager.ensurePhoneGps();
 		CydHardwareManager.State state = manager.getState();
 		if (state == CydHardwareManager.State.IDLE || state == CydHardwareManager.State.ERROR) {
 			manager.startScanAndConnectFromService(this);

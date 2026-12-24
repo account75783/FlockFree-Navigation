@@ -1426,7 +1426,9 @@ public class FlockFreePlugin extends OsmandPlugin {
         CydBleService.start(activity);
         CydHardwareManager manager = getCydHardwareManager();
         CydHardwareManager.State state = manager.getState();
-        if (state == CydHardwareManager.State.IDLE || state == CydHardwareManager.State.ERROR) {
+        // While waiting, a scan finds a board that is already on faster, or a different board
+        if (state == CydHardwareManager.State.IDLE || state == CydHardwareManager.State.ERROR
+                || state == CydHardwareManager.State.WAITING) {
             manager.startScanAndConnect(activity);
         }
     }

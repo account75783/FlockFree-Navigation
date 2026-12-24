@@ -1163,7 +1163,7 @@
 				android:name="net.osmand.plus.plugins.flockfree.cyd.CydBleService"
 				android:label="@string/flockfree_cyd_hardware"
 				android:exported="false"
-				android:foregroundServiceType="connectedDevice"
+				android:foregroundServiceType="connectedDevice|location"
 				android:stopWithTask="false" />
 
 		<service android:name="net.osmand.aidl.OsmandAidlService" android:exported="true" >

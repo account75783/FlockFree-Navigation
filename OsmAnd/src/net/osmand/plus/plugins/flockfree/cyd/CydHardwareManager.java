@@ -11,6 +11,7 @@ import android.bluetooth.le.ScanRecord;
 import android.bluetooth.le.ScanResult;
 import android.bluetooth.le.ScanSettings;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelUuid;
@@ -23,6 +24,8 @@ import net.osmand.PlatformUtil;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
+import net.osmand.plus.helpers.LocationCallback;
+import net.osmand.plus.helpers.LocationServiceHelper;
 import net.osmand.plus.utils.AndroidUtils;
 import net.osmand.util.Algorithms;
 
@@ -41,11 +44,13 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 	private static final Log LOG = PlatformUtil.getLog(CydHardwareManager.class);
 	private static final long SCAN_TIMEOUT_MS = 15_000L;
 	private static final long GPS_SEND_INTERVAL_MS = 1_000L;
-	private static final long GPS_IDLE_RESEND_MS = 5_000L;
 	private static final long CONNECT_RETRY_DELAY_MS = 2_000L;
+	private static final long MAX_RECONNECT_DELAY_MS = 30_000L;
 	private static final int MAX_CONNECT_RETRIES = 10;
 	private static final int MAX_RECENT_DETECTIONS = 20;
 	private static final long MAX_PHONE_LOCATION_AGE_MS = 30_000L; // 30 seconds
+	private static final String PREFERENCES_NAME = "flockfree_cyd";
+	private static final String KNOWN_BOARD_ADDRESS_KEY = "known_board_address";
 
 	private final OsmandApplication app;
 	private final Handler handler = new Handler(Looper.getMainLooper());
@@ -53,7 +58,6 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 	private final Object lock = new Object();
 	private final Runnable scanTimeoutRunnable = this::handleScanTimeout;
 	private final Runnable connectRetryRunnable = this::retryScanAndConnect;
-	private final Runnable gpsResendRunnable = this::resendLastKnownGpsToCyd;
 
 	@Nullable
 	private BluetoothLeScanner scanner;
@@ -70,6 +74,9 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 	@Nullable
 	private String lastMessage;
 	private long lastGpsSentAtMs;
+	private long lastSentFixTimeMs;
+	@Nullable
+	private LocationServiceHelper phoneGps;
 	@Nullable
 	private Double lastPhoneLatitude;
 	@Nullable
@@ -194,7 +201,9 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 		stopScan();
 		handler.removeCallbacks(scanTimeoutRunnable);
 		handler.removeCallbacks(connectRetryRunnable);
-		client.close();
+		boolean wasReady = client.isReady();
+		client.closeQuietly();
+		stopPhoneGps();
 		synchronized (lock) {
 			if (resetRetries) {
 				connectRetryAttempts = 0;
@@ -206,6 +215,9 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 			scanner = bluetoothLeScanner;
 			state = State.SCANNING;
 			lastMessage = app.getString(R.string.flockfree_cyd_status_scanning);
+		}
+		if (wasReady) {
+			notifyCydConnectionStateChanged();
 		}
 		app.showShortToastMessage(R.string.flockfree_cyd_status_scanning);
 		ScanSettings settings = new ScanSettings.Builder()
@@ -223,9 +235,12 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 			return true;
 		} catch (RuntimeException e) {
 			LOG.error("CYD BLE scan could not be started", e);
+			stopScan();
+			if (waitForKnownBoard()) {
+				return true;
+			}
 			setState(State.ERROR, app.getString(R.string.flockfree_cyd_status_scan_failed));
 			app.showShortToastMessage(R.string.flockfree_cyd_status_scan_failed);
-			stopScan();
 			return false;
 		}
 	}
@@ -258,7 +273,13 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 			if (nowMs - lastGpsSentAtMs < GPS_SEND_INTERVAL_MS) {
 				return false;
 			}
+			// The CYD counts every position it receives as new, so sending the same fix again
+			// would log detections at a place the phone has already left.
+			if (location.getTime() > 0 && location.getTime() == lastSentFixTimeMs) {
+				return false;
+			}
 			lastGpsSentAtMs = nowMs;
+			lastSentFixTimeMs = location.getTime();
 		}
 		long locationTimeMs = location.getTime() > 0 ? location.getTime() : nowMs;
 		boolean sent = client.sendGpsFix(
@@ -274,64 +295,49 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 		if (!sent) {
 			synchronized (lock) {
 				lastGpsSentAtMs = 0L;
+				lastSentFixTimeMs = 0L;
 			}
 		}
 		return sent;
 	}
 
 	/**
-	 * Periodically resend the phone's last known location to the CYD even when the OS
-	 * is throttling location updates (phone is stationary). This keeps the CYD's GPS
-	 * data fresh so detections always have coordinates attached.
+	 * Makes sure GPS is running while a CYD is connected. The map screen stops its own location
+	 * updates as soon as it is not visible, so the CYD cannot depend on those. In the background
+	 * this relies on the "location" type of {@link CydBleService}.
 	 */
-	private void resendLastKnownGpsToCyd() {
-		synchronized (lock) {
-			if (state != State.READY || manualDisconnect) {
-				return;
-			}
-		}
-		if (!client.isReady()) {
+	public void ensurePhoneGps() {
+		if (phoneGps != null || getState() != State.READY) {
 			return;
 		}
-		double lat;
-		double lng;
-		Float accuracy;
-		long locationMs;
-		long nowMs = System.currentTimeMillis();
-		synchronized (lock) {
-			if (lastPhoneLatitude == null || lastPhoneLongitude == null) {
-				// No location ever received — try to get one from the location provider
-				Location loc = app.getLocationProvider().getLastStaleKnownLocation();
-				if (loc != null && isValidGpsFix(loc)) {
-					rememberPhoneLocation(loc);
-				} else {
-					scheduleNextGpsResend();
-					return;
+		LocationServiceHelper helper = app.createLocationServiceHelper();
+		try {
+			helper.requestLocationUpdates(new LocationCallback() {
+				@Override
+				public void onLocationResult(@NonNull List<Location> locations) {
+					// A simulated route already reaches the CYD through the plugin
+					if (!locations.isEmpty()
+							&& !app.getLocationProvider().getLocationSimulation().isRouteAnimating()) {
+						updatePhoneLocation(locations.get(locations.size() - 1));
+					}
 				}
-			}
-			lat = lastPhoneLatitude;
-			lng = lastPhoneLongitude;
-			accuracy = lastPhoneAccuracy;
-			locationMs = lastPhoneLocationAtMs;
+			});
+			phoneGps = helper;
+		} catch (SecurityException | IllegalArgumentException e) {
+			LOG.warn("Phone GPS is not available for the CYD", e);
 		}
-		// Only resend if location is less than 2 minutes old
-		if (nowMs - locationMs > 120_000L) {
-			scheduleNextGpsResend();
-			return;
-		}
-		synchronized (lock) {
-			lastGpsSentAtMs = nowMs;
-		}
-		client.sendGpsFix(lat, lng,
-				accuracy != null ? accuracy : 0f,
-				0f, 0f, 0, 0f,
-				locationMs / 1000L,
-				TimeZone.getDefault().getOffset(locationMs) / 60_000);
-		scheduleNextGpsResend();
 	}
 
-	private void scheduleNextGpsResend() {
-		handler.postDelayed(gpsResendRunnable, GPS_IDLE_RESEND_MS);
+	private void stopPhoneGps() {
+		LocationServiceHelper helper = phoneGps;
+		phoneGps = null;
+		if (helper != null) {
+			try {
+				helper.removeLocationUpdates();
+			} catch (SecurityException e) {
+				LOG.warn("Phone GPS updates for the CYD could not be removed", e);
+			}
+		}
 	}
 
 	private void rememberPhoneLocation(@NonNull Location location) {
@@ -428,8 +434,8 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 			connectRetryAttempts = 0;
 		}
 		handler.removeCallbacks(connectRetryRunnable);
-		handler.removeCallbacks(gpsResendRunnable);
 		stopScan();
+		stopPhoneGps();
 		client.disconnect();
 		synchronized (lock) {
 			lastGpsSentAtMs = 0L;
@@ -458,8 +464,12 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 	}
 
 	private void handleScanTimeout() {
+		stopScan();
 		if (getState() == State.SCANNING) {
-			stopScan();
+			if (waitForKnownBoard()) {
+				app.showShortToastMessage(R.string.flockfree_cyd_status_waiting);
+				return;
+			}
 			setState(State.ERROR, app.getString(R.string.flockfree_cyd_status_not_found));
 			app.showShortToastMessage(R.string.flockfree_cyd_status_not_found);
 		}
@@ -471,7 +481,29 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 				return;
 			}
 		}
-		startScanAndConnectWithGrantedPermissions(app, false);
+		if (!waitForKnownBoard()) {
+			startScanAndConnectWithGrantedPermissions(app, false);
+		}
+	}
+
+	/**
+	 * Leaves the reconnect to Android once a board has been used before. A board that shares the
+	 * car's power is off for hours at a time, and a scan or a retry timer would have to run all
+	 * that time while the phone wants to sleep.
+	 *
+	 * @return false if there is no known board or Bluetooth cannot be used right now
+	 */
+	@SuppressLint("MissingPermission")
+	private boolean waitForKnownBoard() {
+		String address = getKnownBoardAddress();
+		BluetoothManager bluetoothManager = (BluetoothManager) app.getSystemService(Context.BLUETOOTH_SERVICE);
+		BluetoothAdapter adapter = bluetoothManager != null ? bluetoothManager.getAdapter() : null;
+		if (manualDisconnect || address == null || adapter == null || !adapter.isEnabled()
+				|| !AndroidUtils.hasBLEPermission(app)) {
+			return false;
+		}
+		setState(State.WAITING, app.getString(R.string.flockfree_cyd_status_waiting));
+		return client.connectWhenInRange(app, adapter.getRemoteDevice(address));
 	}
 
 	private boolean scheduleConnectRetry(@NonNull State previousState) {
@@ -479,6 +511,21 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 			return false;
 		}
 		int attempt;
+		if (getKnownBoardAddress() != null) {
+			synchronized (lock) {
+				attempt = ++connectRetryAttempts;
+			}
+			setState(State.WAITING, app.getString(R.string.flockfree_cyd_status_waiting));
+			handler.removeCallbacks(connectRetryRunnable);
+			if (attempt == 1) {
+				// Right away, because a timer may not fire until the phone wakes up again
+				retryScanAndConnect();
+			} else {
+				handler.postDelayed(connectRetryRunnable,
+						Math.min(CONNECT_RETRY_DELAY_MS * attempt, MAX_RECONNECT_DELAY_MS));
+			}
+			return true;
+		}
 		synchronized (lock) {
 			if (connectRetryAttempts >= MAX_CONNECT_RETRIES) {
 				return false;
@@ -522,6 +569,9 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 			@Override
 			public void onScanFailed(int errorCode) {
 				stopScan();
+				if (waitForKnownBoard()) {
+					return;
+				}
 				setState(State.ERROR, app.getString(R.string.flockfree_cyd_status_scan_failed_code, errorCode));
 				app.showShortToastMessage(R.string.flockfree_cyd_status_scan_failed);
 			}
@@ -614,26 +664,48 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 		}
 		setState(State.READY, app.getString(R.string.flockfree_cyd_status_ready));
 		app.showShortToastMessage(R.string.flockfree_cyd_status_ready);
-		// Start periodic GPS resend — keeps the CYD's GPS fresh even when the phone
-		// is stationary and the OS throttles location updates.
-		handler.postDelayed(gpsResendRunnable, GPS_IDLE_RESEND_MS);
+		ensurePhoneGps();
 		// Notify plugin so it can pause WiFi scanning (CYD does full promiscuous scanning)
 		notifyCydConnectionStateChanged();
 	}
 
 	@Override
 	public void onCydDisconnected() {
-		handler.removeCallbacks(gpsResendRunnable);
 		State previousState;
 		synchronized (lock) {
 			previousState = state;
+			lastPairStatus = null;
 		}
+		if (previousState == State.SCANNING) {
+			// A new scan has already replaced the connection that this event is about
+			return;
+		}
+		stopPhoneGps();
 		if (scheduleConnectRetry(previousState)) {
+			if (previousState == State.READY && getState() == State.WAITING) {
+				app.showShortToastMessage(R.string.flockfree_cyd_status_waiting);
+			}
 			notifyCydConnectionStateChanged();
 			return;
 		}
 		setState(State.IDLE, app.getString(R.string.flockfree_cyd_status_disconnected));
 		// Notify plugin so it can resume WiFi scanning if enabled
+		notifyCydConnectionStateChanged();
+	}
+
+	/**
+	 * Bluetooth going off ends the connection and also cancels a pending one. {@link CydBleService}
+	 * starts over when Bluetooth is back.
+	 */
+	public void onBluetoothTurnedOff() {
+		handler.removeCallbacks(connectRetryRunnable);
+		stopScan();
+		stopPhoneGps();
+		client.closeQuietly();
+		synchronized (lock) {
+			lastPairStatus = null;
+		}
+		setState(State.ERROR, app.getString(R.string.flockfree_cyd_status_bluetooth_disabled));
 		notifyCydConnectionStateChanged();
 	}
 
@@ -650,6 +722,26 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 			lastPairStatus = status;
 			lastMessage = status.getStatusSummary();
 		}
+		// Other devices offer the same UART service, so wait until this one says it is a CYD
+		if (CydBleUartClient.isLikelyCydDevice(status.device)) {
+			rememberKnownBoard(client.getDeviceAddress());
+		}
+	}
+
+	private void rememberKnownBoard(@Nullable String address) {
+		if (address != null && !address.equals(getKnownBoardAddress())) {
+			getPreferences().edit().putString(KNOWN_BOARD_ADDRESS_KEY, address).apply();
+		}
+	}
+
+	@Nullable
+	private String getKnownBoardAddress() {
+		return getPreferences().getString(KNOWN_BOARD_ADDRESS_KEY, null);
+	}
+
+	@NonNull
+	private SharedPreferences getPreferences() {
+		return app.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE);
 	}
 
 	@Override
@@ -784,6 +876,7 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 	public enum State {
 		IDLE,
 		PERMISSION_NEEDED,
+		WAITING,
 		SCANNING,
 		CONNECTING,
 		READY,

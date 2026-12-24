@@ -254,6 +254,7 @@
 	<string name="flockfree_cyd_status_scan_failed">CYD scan failed.</string>
 	<string name="flockfree_cyd_status_scan_failed_code">CYD scan failed: %1$d.</string>
 	<string name="flockfree_cyd_status_not_found">CYD-Flock-You not found.</string>
+	<string name="flockfree_cyd_status_waiting">Waiting for the CYD. It reconnects by itself.</string>
 	<string name="flockfree_cyd_status_connecting">Connecting to %1$s.</string>
 	<string name="flockfree_cyd_status_ready">CYD connected.</string>
 	<string name="flockfree_cyd_status_disconnected">CYD disconnected.</string>
@@ -278,7 +279,7 @@
 	<string name="flockfree_cyd_detail_channel">Channel</string>
 	<string name="flockfree_cyd_detail_received_age">Received</string>
 	<string name="flockfree_cyd_service_channel_name">FlockFree CYD Hardware</string>
-	<string name="flockfree_cyd_service_channel_desc">Keeps the CYD BLE connection alive in the background.</string>
+	<string name="flockfree_cyd_service_channel_desc">Keeps the CYD connected and supplied with GPS in the background.</string>
 	<string name="flockfree_cyd_service_notification_title">FlockFree CYD Active</string>
 	<string name="flockfree_cyd_service_notification_text">Monitoring for CYD-Flock-You hardware</string>
 	<string name="flockfree_alpr_camera">ALPR Camera</string>

@@ -764,7 +764,8 @@ required_manifest = [
     "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE",
     "android.permission.POST_NOTIFICATIONS",
     "net.osmand.plus.plugins.flockfree.cyd.CydBleService",
-    'android:foregroundServiceType="connectedDevice"',
+    "android.permission.FOREGROUND_SERVICE_LOCATION",
+    'android:foregroundServiceType="connectedDevice|location"',
 ]
 missing_manifest = [item for item in required_manifest if item not in manifest]
 if missing_manifest:
@@ -785,6 +786,7 @@ required_service = [
     "startForeground(",
     "NotificationChannel",
     "FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE",
+    "FOREGROUND_SERVICE_TYPE_LOCATION",
     "CydHardwareManager",
     "getHardwareManager()",
     "maybeStartBackgroundScan()",

@@ -4,6 +4,12 @@ All notable changes to FlockFree Navigation are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- **CYD GPS in the background:** FlockFree now keeps sending GPS to the CYD when the map is closed or the screen is off. Before, GPS stopped with the map screen unless you were navigating or recording a track.
+- **CYD reconnect:** FlockFree waits for a CYD it has used before and reconnects when it is switched on again, even hours later and with the phone asleep. Before, it gave up after one 15-second scan until the map was opened again. It also recovers when Bluetooth is switched off and on.
+- **CYD positions:** The last position is no longer sent again every 5 seconds for up to 2 minutes. The CYD counted it as a new fix, so detections could be logged at a place the phone had already left.
+- **CYD Wi-Fi detections:** Detections from CYD-Flock-You v1.4.0 to v1.5.1 are accepted again. That firmware leaves out a comma, and FlockFree dropped the whole message.
+
 ## [v1.9.5] - 2026-09-11
 
 ### Changed

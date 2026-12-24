@@ -66,6 +66,7 @@ public final class CydBleUartClient implements AutoCloseable {
 	private boolean writeInProgress;
 	private boolean ready;
 	private boolean closed = true;
+	private boolean waitingForDevice;
 	private int consecutiveWriteFailures = 0;
 
 	public CydBleUartClient(@Nullable Listener listener) {
@@ -82,8 +83,28 @@ public final class CydBleUartClient implements AutoCloseable {
 		}
 	}
 
-	@SuppressLint("MissingPermission")
+	@Nullable
+	public String getDeviceAddress() {
+		synchronized (lock) {
+			return bluetoothGatt != null ? bluetoothGatt.getDevice().getAddress() : null;
+		}
+	}
+
 	public boolean connect(@NonNull Context context, @NonNull BluetoothDevice device) {
+		return connect(context, device, false);
+	}
+
+	/**
+	 * Leaves a connection request pending with Android, which completes it as soon as the board is
+	 * switched on and in range. That can take hours, costs no scanning and works while the phone
+	 * sleeps, unlike a retry timer.
+	 */
+	public boolean connectWhenInRange(@NonNull Context context, @NonNull BluetoothDevice device) {
+		return connect(context, device, true);
+	}
+
+	@SuppressLint("MissingPermission")
+	private boolean connect(@NonNull Context context, @NonNull BluetoothDevice device, boolean whenInRange) {
 		if (!AndroidUtils.hasBLEPermission(context)) {
 			emitError("Missing Bluetooth permission for CYD BLE connection", null);
 			return false;
@@ -94,13 +115,14 @@ public final class CydBleUartClient implements AutoCloseable {
 			}
 			closed = false;
 			ready = false;
+			waitingForDevice = whenInRange;
 			parser.reset();
 			writeQueue.clear();
 			writeInProgress = false;
 			consecutiveWriteFailures = 0;
 			maxPayloadBytes = DEFAULT_ATT_PAYLOAD_BYTES;
 			rxCharacteristic = null;
-			bluetoothGatt = device.connectGatt(context.getApplicationContext(), false, gattCallback,
+			bluetoothGatt = device.connectGatt(context.getApplicationContext(), whenInRange, gattCallback,
 					BluetoothDevice.TRANSPORT_LE);
 			if (bluetoothGatt == null) {
 				closed = true;
@@ -108,7 +130,9 @@ public final class CydBleUartClient implements AutoCloseable {
 				return false;
 			}
 		}
-		emitConnecting(device);
+		if (!whenInRange) {
+			emitConnecting(device);
+		}
 		return true;
 	}
 
@@ -172,10 +196,11 @@ public final class CydBleUartClient implements AutoCloseable {
 
 	private final Runnable writeTimeoutRunnable = () -> {
 		synchronized (lock) {
-			if (writeInProgress) {
-				writeInProgress = false;
-				writeQueue.clear();
+			if (!writeInProgress) {
+				return;
 			}
+			writeInProgress = false;
+			writeQueue.clear();
 		}
 		emitError("CYD BLE write timeout — no callback in " + WRITE_TIMEOUT_MS + "ms", null);
 		close();
@@ -280,15 +305,17 @@ public final class CydBleUartClient implements AutoCloseable {
 	@SuppressLint("MissingPermission")
 	public void disconnect() {
 		BluetoothGatt gatt;
+		boolean wasReady;
 		synchronized (lock) {
 			gatt = bluetoothGatt;
+			wasReady = ready;
 			ready = false;
 			writeQueue.clear();
 			writeInProgress = false;
 			parser.reset();
 		}
 		mainHandler.removeCallbacks(writeTimeoutRunnable);
-		if (gatt != null) {
+		if (gatt != null && wasReady) {
 			gatt.disconnect();
 		} else {
 			close();
@@ -303,6 +330,15 @@ public final class CydBleUartClient implements AutoCloseable {
 		}
 	}
 
+	/**
+	 * Drops the connection without telling the listener, for a caller that starts over by itself.
+	 */
+	public void closeQuietly() {
+		synchronized (lock) {
+			closeLocked(false);
+		}
+	}
+
 	@SuppressLint("MissingPermission")
 	private void closeLocked(boolean notify) {
 		boolean wasClosed = closed;
@@ -311,9 +347,12 @@ public final class CydBleUartClient implements AutoCloseable {
 		rxCharacteristic = null;
 		ready = false;
 		closed = true;
+		waitingForDevice = false;
 		writeInProgress = false;
 		writeQueue.clear();
 		parser.reset();
+		// Otherwise the watchdog of a write that died with this link would close the next one
+		mainHandler.removeCallbacks(writeTimeoutRunnable);
 		if (gatt != null) {
 			gatt.disconnect();
 			gatt.close();
@@ -327,7 +366,20 @@ public final class CydBleUartClient implements AutoCloseable {
 		@SuppressLint("MissingPermission")
 		@Override
 		public void onConnectionStateChange(BluetoothGatt gatt, int status, int newState) {
+			boolean wasReady;
+			boolean wasWaiting;
+			synchronized (lock) {
+				if (gatt != bluetoothGatt) {
+					// Late callback of a connection that was already replaced
+					return;
+				}
+				wasReady = ready;
+				wasWaiting = waitingForDevice;
+			}
 			if (status == BluetoothGatt.GATT_SUCCESS && newState == BluetoothProfile.STATE_CONNECTED) {
+				if (wasWaiting) {
+					emitConnecting(gatt.getDevice());
+				}
 				if (!gatt.discoverServices()) {
 					emitError("CYD BLE service discovery could not be started", null);
 					close();
@@ -335,7 +387,10 @@ public final class CydBleUartClient implements AutoCloseable {
 				return;
 			}
 			if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-				if (status != BluetoothGatt.GATT_SUCCESS) {
+				if (wasReady || wasWaiting) {
+					// The board was switched off or went out of range, which is routine
+					LOG.info("CYD BLE link ended: " + status);
+				} else if (status != BluetoothGatt.GATT_SUCCESS) {
 					emitError("CYD BLE connection failed: " + status, null);
 				}
 				synchronized (lock) {
