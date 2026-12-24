@@ -11,6 +11,7 @@ final class CydParserSelfCheck {
 	public static void main(String[] args) {
 		checkPartialLineParsing();
 		checkMalformedJson();
+		checkMissingConfidenceComma();
 		checkPartialPairStatus();
 		checkInvalidDetectionGps();
 		checkTopLevelDetectionGps();
@@ -36,6 +37,29 @@ final class CydParserSelfCheck {
 		check(message.type == CydMessageParser.MessageType.MALFORMED_JSON, "bad JSON should be explicit");
 		check(message.isMalformedJson(), "bad JSON helper should be true");
 		check(message.getStatusText().startsWith("Malformed JSON"), "bad JSON should expose status text");
+	}
+
+	private static void checkMissingConfidenceComma() {
+		// Exactly what CYD-Flock-You v1.4.0 to v1.5.1 send for a Wi-Fi detection
+		String start = "{\"event\":\"detection\",\"detection_method\":\"wifi_wildcard_probe\","
+				+ "\"protocol\":\"wifi_2_4ghz\",\"mac_address\":\"70:c9:4e:fa:ce:00\",\"oui\":\"70:c9:4e\","
+				+ "\"device_name\":\"\",\"rssi\":-42,\"channel\":6,\"frequency\":2437,\"ssid\":";
+		String end = "\"confidence\":\"high\",\"gps\":{\"latitude\":45.171234,\"longitude\":-93.225678,"
+				+ "\"accuracy\":6.5,\"age_ms\":250,\"source\":\"phone\"}}";
+		checkWifiDetection(start + "\"Flock-Test\"" + end, "Flock-Test");
+		checkWifiDetection(start + "\"\"" + end, null);
+		checkWifiDetection(start + "\"a\\\"confidence\\\":b\"" + end, "a\"confidence\":b");
+		// Firmware with the comma in place must keep working
+		checkWifiDetection(start + "\"Flock-Test\"," + end, "Flock-Test");
+	}
+
+	private static void checkWifiDetection(String line, String ssid) {
+		CydMessageParser.ParsedMessage message = CydMessageParser.parseLine(line);
+		check(message.type == CydMessageParser.MessageType.DETECTION, "Wi-Fi detection should parse: " + line);
+		CydDetectionCandidate candidate = message.detectionCandidate;
+		check(candidate != null && candidate.hasGpsFix(), "Wi-Fi detection should keep its GPS fix");
+		check(java.util.Objects.equals(ssid, candidate.ssid), "Wi-Fi detection should keep its SSID");
+		check(candidate.rssi != null && candidate.rssi == -42, "Wi-Fi detection should keep its RSSI");
 	}
 
 	private static void checkPartialPairStatus() {

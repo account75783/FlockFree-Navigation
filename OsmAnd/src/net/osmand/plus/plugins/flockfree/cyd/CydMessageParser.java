@@ -13,6 +13,7 @@ import java.util.List;
 public final class CydMessageParser {
 
 	private static final int MAX_LINE_CHARS = 16 * 1024;
+	private static final String CONFIDENCE_KEY = "\"confidence\":";
 
 	private final StringBuilder pendingLine = new StringBuilder();
 
@@ -64,17 +65,43 @@ public final class CydMessageParser {
 			return ParsedMessage.text(trimmed);
 		}
 		try {
-			JSONObject json = new JSONObject(trimmed);
-			String event = CydJsonUtils.optNonEmptyString(json, "event");
-			if ("detection".equals(event)) {
-				return ParsedMessage.detection(trimmed, CydDetectionCandidate.fromJson(json));
-			} else if ("pair_status".equals(event)) {
-				return ParsedMessage.pairStatus(trimmed, CydPairStatus.fromJson(json));
-			}
-			return ParsedMessage.json(trimmed, event);
+			return parseJson(trimmed, new JSONObject(trimmed));
 		} catch (Exception e) {
+			String repaired = repairMissingConfidenceComma(trimmed);
+			if (repaired != null) {
+				try {
+					return parseJson(trimmed, new JSONObject(repaired));
+				} catch (Exception ignored) {
+					// Broken in some other way too, report the original problem
+				}
+			}
 			return ParsedMessage.malformedJson(trimmed, e.getMessage());
 		}
+	}
+
+	@NonNull
+	private static ParsedMessage parseJson(@NonNull String line, @NonNull JSONObject json) {
+		String event = CydJsonUtils.optNonEmptyString(json, "event");
+		if ("detection".equals(event)) {
+			return ParsedMessage.detection(line, CydDetectionCandidate.fromJson(json));
+		} else if ("pair_status".equals(event)) {
+			return ParsedMessage.pairStatus(line, CydPairStatus.fromJson(json));
+		}
+		return ParsedMessage.json(line, event);
+	}
+
+	/**
+	 * CYD-Flock-You v1.4.0 to v1.5.1 leave out the comma between "ssid" and "confidence" in every
+	 * Wi-Fi detection, so the line is not valid JSON and the detection would be dropped. Quotes
+	 * inside an SSID arrive escaped, so an SSID cannot be mistaken for the key.
+	 */
+	@Nullable
+	private static String repairMissingConfidenceComma(@NonNull String line) {
+		int index = line.indexOf(CONFIDENCE_KEY);
+		if (index <= 0 || line.charAt(index - 1) != '"') {
+			return null;
+		}
+		return line.substring(0, index) + ',' + line.substring(index);
 	}
 
 	public enum MessageType {
