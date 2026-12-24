@@ -30,6 +30,6 @@
         <provider
             android:name="androidx.core.content.FileProvider"
             tools:replace="android:authorities"
-            android:authorities="net.osmand.fileprovider"/>
+            android:authorities="${applicationId}.fileprovider"/>
     </application>
 </manifest> 
