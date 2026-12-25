@@ -106,9 +106,10 @@ public class CydBleService extends Service {
 			return START_NOT_STICKY;
 		}
 		if (started) {
-			if (!backgroundGpsAllowed) {
-				// Started without GPS earlier: no location permission yet, or restarted by Android
-				enterForegroundWithGps();
+			if (!backgroundGpsAllowed && enterForegroundWithGps()) {
+				// Started without GPS earlier: no location permission yet, or restarted by Android.
+				// A GPS request from that time may be dead.
+				restartPhoneGps();
 			}
 			maybeStartBackgroundScan();
 			return START_STICKY;
@@ -209,6 +210,13 @@ public class CydBleService extends Service {
 
 	public boolean isStarted() {
 		return started;
+	}
+
+	private void restartPhoneGps() {
+		FlockFreePlugin plugin = PluginsHelper.getPlugin(FlockFreePlugin.class);
+		if (plugin != null && plugin.CYD_BLE_ENABLED.get()) {
+			getHardwareManager().restartPhoneGps();
+		}
 	}
 
 	private void maybeStartBackgroundScan() {

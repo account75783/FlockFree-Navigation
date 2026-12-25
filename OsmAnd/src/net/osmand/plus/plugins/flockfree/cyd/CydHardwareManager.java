@@ -22,6 +22,7 @@ import androidx.annotation.Nullable;
 
 import net.osmand.Location;
 import net.osmand.PlatformUtil;
+import net.osmand.plus.OsmAndLocationProvider;
 import net.osmand.plus.OsmandApplication;
 import net.osmand.plus.R;
 import net.osmand.plus.activities.MapActivity;
@@ -316,6 +317,11 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 		if (phoneGps != null || getState() != State.READY) {
 			return;
 		}
+		// Checked here because Google's location service does not throw without the permission.
+		// The request fails quietly, and it would count as running and never be made again.
+		if (!OsmAndLocationProvider.isLocationPermissionAvailable(app)) {
+			return;
+		}
 		LocationServiceHelper helper = app.createLocationServiceHelper();
 		try {
 			helper.requestLocationUpdates(new LocationCallback() {
@@ -332,6 +338,15 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 		} catch (SecurityException | IllegalArgumentException e) {
 			LOG.warn("Phone GPS is not available for the CYD", e);
 		}
+	}
+
+	/**
+	 * Makes the GPS request again. A request made while Android withheld location from the app may
+	 * have been turned down without an error, and nothing would show that it is dead.
+	 */
+	public void restartPhoneGps() {
+		stopPhoneGps();
+		ensurePhoneGps();
 	}
 
 	private void stopPhoneGps() {
