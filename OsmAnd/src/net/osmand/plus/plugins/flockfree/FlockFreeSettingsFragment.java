@@ -31,6 +31,7 @@ public class FlockFreeSettingsFragment extends BaseSettingsFragment {
 	private static final long DYNAMIC_STATUS_REFRESH_MS = 1_000L;
 	private static final int MAX_DYNAMIC_STATUS_REFRESH_TICKS = 90;
 	private static final int WIFI_LOCATION_REQUEST_CODE = 46;
+	private static final int CYD_BACKGROUND_LOCATION_REQUEST_CODE = 47;
 	private static final String CAMERA_DATA_STATUS_KEY = "flockfree_camera_data_status";
 	private static final String CAMERA_DATA_REFRESH_KEY = "flockfree_camera_data_refresh";
 	private static final String CAMERA_NEAREST_MAP_CENTER_KEY = "flockfree_camera_nearest_map_center";
@@ -563,8 +564,21 @@ public class FlockFreeSettingsFragment extends BaseSettingsFragment {
 	private void startCydScan(@NonNull MapActivity mapActivity) {
 		CydBleService.start(mapActivity);
 		plugin.getCydHardwareManager().startScanAndConnect(mapActivity);
+		requestBackgroundLocation(mapActivity);
 		setupCydStatusPreference();
 		startDynamicStatusRefresh();
+	}
+
+	/** Lets the CYD get GPS again when Android closes the app for memory and restarts it. */
+	private void requestBackgroundLocation(@NonNull MapActivity mapActivity) {
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+				&& AndroidUtils.hasPermission(mapActivity, Manifest.permission.ACCESS_FINE_LOCATION)
+				&& !AndroidUtils.hasPermission(mapActivity, Manifest.permission.ACCESS_BACKGROUND_LOCATION)) {
+			app.showToastMessage(R.string.flockfree_cyd_background_location_needed);
+			ActivityCompat.requestPermissions(mapActivity,
+					new String[] {Manifest.permission.ACCESS_BACKGROUND_LOCATION},
+					CYD_BACKGROUND_LOCATION_REQUEST_CODE);
+		}
 	}
 
 	private void refreshDynamicStatusPreferences() {
