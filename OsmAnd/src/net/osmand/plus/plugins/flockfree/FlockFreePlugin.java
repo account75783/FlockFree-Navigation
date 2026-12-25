@@ -7,6 +7,9 @@ import android.net.Uri;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
+import androidx.lifecycle.DefaultLifecycleObserver;
+import androidx.lifecycle.LifecycleOwner;
+import androidx.lifecycle.ProcessLifecycleOwner;
 
 import net.osmand.Location;
 import net.osmand.data.LatLon;
@@ -94,6 +97,7 @@ public class FlockFreePlugin extends OsmandPlugin {
     public final CommonPreference<String> TOMTOM_API_KEY;
     public final CommonPreference<Long> CAMERA_DATA_LAST_UPDATE;
     public final CommonPreference<Boolean> CYD_BLE_ENABLED;
+    public final CommonPreference<Boolean> CYD_BACKGROUND_ENABLED;
     public final CommonPreference<Boolean> WIFI_SCAN_ENABLED;
     public final CommonPreference<String> CAMERA_ROUTE_LAST_CHECK_SUMMARY;
     public final CommonPreference<String> ROUTE_TRADEOFF_SUMMARY;
@@ -175,6 +179,13 @@ public class FlockFreePlugin extends OsmandPlugin {
     private TrafficRoutingHelper trafficRoutingHelper;
     private CameraReporter cameraReporter;
     private CydHardwareManager cydHardwareManager;
+    private boolean cydAppLifecycleObserved;
+    private final DefaultLifecycleObserver cydAppLifecycleObserver = new DefaultLifecycleObserver() {
+        @Override
+        public void onStop(@NonNull LifecycleOwner owner) {
+            onAppLeftScreen();
+        }
+    };
     private WifiScannerManager wifiScannerManager;
     private NavigationTiltController navigationTiltController;
     private BuildingTransparencyController buildingTransparencyController;
@@ -242,6 +253,9 @@ public class FlockFreePlugin extends OsmandPlugin {
                 FlockFreePreferences.DEFAULT_CYD_BLE_ENABLED).makeProfile().cache();
         migrateCydBleEnabledToGlobal(cydBleEnabled);
         CYD_BLE_ENABLED = cydBleEnabled;
+        CYD_BACKGROUND_ENABLED = registerBooleanPreference(
+                FlockFreePreferences.CYD_BACKGROUND_ENABLED,
+                FlockFreePreferences.DEFAULT_CYD_BACKGROUND_ENABLED).makeGlobal().cache();
         CommonPreference<Boolean> wifiScanEnabled = registerBooleanPreference(
                 FlockFreePreferences.WIFI_SCAN_ENABLED,
                 FlockFreePreferences.DEFAULT_WIFI_SCAN_ENABLED).makeProfile().cache();
@@ -1288,6 +1302,7 @@ public class FlockFreePlugin extends OsmandPlugin {
     public void mapActivityResume(@NonNull MapActivity activity) {
         getCameraData().ensureDataLoaded();
         checkForAppUpdate(activity, false);
+        observeAppLeavingScreen();
         ensureCydScanIfEnabled(activity);
         ensureWifiScanIfEnabled();
         ensureNavigationTiltController();
@@ -1423,13 +1438,34 @@ public class FlockFreePlugin extends OsmandPlugin {
         if (!CYD_BLE_ENABLED.get()) {
             return;
         }
-        CydBleService.start(activity);
+        if (CYD_BACKGROUND_ENABLED.get()) {
+            CydBleService.start(activity);
+        }
         CydHardwareManager manager = getCydHardwareManager();
         CydHardwareManager.State state = manager.getState();
         // While waiting, a scan finds a board that is already on faster, or a different board
         if (state == CydHardwareManager.State.IDLE || state == CydHardwareManager.State.ERROR
                 || state == CydHardwareManager.State.WAITING) {
             manager.startScanAndConnect(activity);
+        }
+    }
+
+    private void observeAppLeavingScreen() {
+        if (!cydAppLifecycleObserved) {
+            cydAppLifecycleObserved = true;
+            ProcessLifecycleOwner.get().getLifecycle().addObserver(cydAppLifecycleObserver);
+        }
+    }
+
+    /**
+     * With "Keep CYD active in background" switched off, the CYD link ends when FlockFree leaves
+     * the screen. No service would keep it alive, and Android stops the GPS for it anyway. The map
+     * connects again when FlockFree is opened.
+     */
+    private void onAppLeftScreen() {
+        if (isEnabled() && CYD_BLE_ENABLED.get() && !CYD_BACKGROUND_ENABLED.get()
+                && cydHardwareManager != null) {
+            cydHardwareManager.disconnect();
         }
     }
 

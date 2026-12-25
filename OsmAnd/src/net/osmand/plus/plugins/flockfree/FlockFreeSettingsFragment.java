@@ -108,6 +108,8 @@ public class FlockFreeSettingsFragment extends BaseSettingsFragment {
 		setupReportLastDraftPreference();
 		setupSwitchPreference(plugin.CYD_BLE_ENABLED.getId(),
 				R.string.flockfree_cyd_ble_description);
+		setupSwitchPreference(plugin.CYD_BACKGROUND_ENABLED.getId(),
+				R.string.flockfree_cyd_background_description);
 		setupSwitchPreference(plugin.WIFI_SCAN_ENABLED.getId(),
 				R.string.flockfree_wifi_scan_description);
 		setupNavigationTiltEnabledPreference();
@@ -361,6 +363,13 @@ public class FlockFreeSettingsFragment extends BaseSettingsFragment {
 			}
 			return accepted;
 		}
+		if (plugin.CYD_BACKGROUND_ENABLED.getId().equals(preference.getKey())) {
+			boolean accepted = super.onPreferenceChange(preference, newValue);
+			if (accepted) {
+				onCydBackgroundChanged(Boolean.TRUE.equals(newValue));
+			}
+			return accepted;
+		}
 		if (plugin.WIFI_SCAN_ENABLED.getId().equals(preference.getKey())) {
 			if (Boolean.TRUE.equals(newValue)) {
 				MapActivity mapActivity = getMapActivity();
@@ -564,11 +573,35 @@ public class FlockFreeSettingsFragment extends BaseSettingsFragment {
 	}
 
 	private void startCydScan(@NonNull MapActivity mapActivity) {
-		CydBleService.start(mapActivity);
+		// Without "Keep CYD active in background" there is no service, and nothing to ask for
+		boolean background = plugin.CYD_BACKGROUND_ENABLED.get();
+		if (background) {
+			CydBleService.start(mapActivity);
+		}
 		plugin.getCydHardwareManager().startScanAndConnect(mapActivity);
-		requestCydNotifications();
+		if (background) {
+			requestCydNotifications();
+		}
 		setupCydStatusPreference();
 		startDynamicStatusRefresh();
+	}
+
+	/**
+	 * "Keep CYD active in background" was switched. On: a link that is already up gets its service,
+	 * and Android is asked for what the service needs. Off: the service goes, and the link stays
+	 * until FlockFree leaves the screen.
+	 */
+	private void onCydBackgroundChanged(boolean enabled) {
+		if (!enabled) {
+			CydBleService.stop(app);
+		} else if (plugin.CYD_BLE_ENABLED.get()) {
+			MapActivity mapActivity = getMapActivity();
+			if (mapActivity != null) {
+				CydBleService.start(mapActivity);
+				requestCydNotifications();
+			}
+		}
+		setupCydStatusPreference();
 	}
 
 	/**

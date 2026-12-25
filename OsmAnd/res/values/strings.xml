@@ -237,6 +237,8 @@
 	<string name="flockfree_cyd_hardware">CYD Hardware</string>
 	<string name="flockfree_cyd_ble">CYD BLE</string>
 	<string name="flockfree_cyd_ble_description">Scan for CYD-Flock-You hardware over Bluetooth Low Energy.</string>
+	<string name="flockfree_cyd_background">Keep CYD active in background</string>
+	<string name="flockfree_cyd_background_description">Keeps the CYD connected and supplied with GPS while FlockFree is not on screen. This needs a permanent notification, the “Allow all the time” location permission, and battery optimization switched off for FlockFree. When off, the CYD is only used while FlockFree is on screen, and none of these are asked for.</string>
 	<string name="flockfree_cyd_status">CYD status</string>
 	<string name="flockfree_cyd_connect">Scan and connect CYD</string>
 	<string name="flockfree_cyd_request_status">Request CYD status</string>

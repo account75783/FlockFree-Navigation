@@ -21,6 +21,7 @@ FlockFree Navigation is an OsmAnd fork with an in-tree FlockFree plugin for Floc
 - https://github.com/yetisoldier/CYD-Flock-You (Flock You CYD firmware)
 - **BLE foreground service** — `CydBleService` runs as `connectedDevice` and `location` type: it keeps sending phone GPS to the CYD with the map closed or the screen off, and reconnects by itself when the CYD is back in range
 - **After Android closes FlockFree** — When Android closes FlockFree to free memory, the CYD link only comes back by itself if battery optimization is switched off for FlockFree, and GPS only with the "Allow all the time" location permission. "Scan and connect CYD" asks for both. Without them a notification says that the link or its GPS is off, and opening FlockFree brings it back
+- **Background switch** — "Keep CYD active in background" is on by default. Switched off, there is no service, no notification and no background location: the CYD is only used while FlockFree is on screen, and it reconnects when FlockFree is opened again
 - **Global BLE setting** — CYD BLE toggle is global across all OsmAnd profiles
 - **Phone GPS streaming** — Streams phone GPS to CYD hardware via `FYGPS` BLE UART
 - **Detection review workflow** — CYD detections appear as map markers for manual review before submission
