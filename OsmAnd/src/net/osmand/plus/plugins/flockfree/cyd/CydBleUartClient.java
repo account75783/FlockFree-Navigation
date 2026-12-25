@@ -50,6 +50,7 @@ public final class CydBleUartClient implements AutoCloseable {
 	private static final long WRITE_TIMEOUT_MS = 5_000L;
 	private static final int MAX_WRITE_QUEUE_SIZE = 64;
 	private static final int MAX_CONSECUTIVE_WRITE_RETRIES = 2;
+	private static final int NO_LINK = 0;
 
 	private final Handler mainHandler = new Handler(Looper.getMainLooper());
 	private final Object lock = new Object();
@@ -68,6 +69,9 @@ public final class CydBleUartClient implements AutoCloseable {
 	private boolean closed = true;
 	private boolean waitingForDevice;
 	private int consecutiveWriteFailures = 0;
+	// Number of the current link. What a link reports reaches the listener a moment later on the
+	// main thread, and must not arrive there once the link has been replaced or dropped quietly.
+	private int linkId;
 
 	public CydBleUartClient(@Nullable Listener listener) {
 		this.listener = listener;
@@ -105,14 +109,19 @@ public final class CydBleUartClient implements AutoCloseable {
 
 	@SuppressLint("MissingPermission")
 	private boolean connect(@NonNull Context context, @NonNull BluetoothDevice device, boolean whenInRange) {
+		int link;
 		if (!AndroidUtils.hasBLEPermission(context)) {
-			emitError("Missing Bluetooth permission for CYD BLE connection", null);
+			synchronized (lock) {
+				link = linkId;
+			}
+			emitError(link, "Missing Bluetooth permission for CYD BLE connection", null);
 			return false;
 		}
 		synchronized (lock) {
 			if (!closed) {
 				closeLocked(false);
 			}
+			link = ++linkId;
 			closed = false;
 			ready = false;
 			waitingForDevice = whenInRange;
@@ -126,12 +135,12 @@ public final class CydBleUartClient implements AutoCloseable {
 					BluetoothDevice.TRANSPORT_LE);
 			if (bluetoothGatt == null) {
 				closed = true;
-				emitError("Unable to create CYD BLE GATT connection", null);
+				emitError(link, "Unable to create CYD BLE GATT connection", null);
 				return false;
 			}
 		}
 		if (!whenInRange) {
-			emitConnecting(device);
+			emitConnecting(link, device);
 		}
 		return true;
 	}
@@ -195,15 +204,17 @@ public final class CydBleUartClient implements AutoCloseable {
 	}
 
 	private final Runnable writeTimeoutRunnable = () -> {
+		int link;
 		synchronized (lock) {
 			if (!writeInProgress) {
 				return;
 			}
 			writeInProgress = false;
 			writeQueue.clear();
+			link = linkId;
 		}
-		emitError("CYD BLE write timeout — no callback in " + WRITE_TIMEOUT_MS + "ms", null);
-		close();
+		emitError(link, "CYD BLE write timeout — no callback in " + WRITE_TIMEOUT_MS + "ms", null);
+		closeLink(link);
 	};
 
 	@SuppressLint("MissingPermission")
@@ -211,6 +222,7 @@ public final class CydBleUartClient implements AutoCloseable {
 		BluetoothGatt gatt;
 		BluetoothGattCharacteristic characteristic;
 		byte[] chunk;
+		int link;
 		synchronized (lock) {
 			if (writeInProgress || closed) {
 				return;
@@ -222,6 +234,7 @@ public final class CydBleUartClient implements AutoCloseable {
 				return;
 			}
 			writeInProgress = true;
+			link = linkId;
 		}
 
 		int writeType = getSupportedWriteType(characteristic);
@@ -238,18 +251,26 @@ public final class CydBleUartClient implements AutoCloseable {
 			// Retry a few times before giving up on this chunk.
 			// Only close the connection after repeated failures.
 			synchronized (lock) {
+				if (closed || link != linkId) {
+					// The link went away during the write, and the next one keeps its own count
+					return;
+				}
 				writeInProgress = false;
 				consecutiveWriteFailures++;
 			}
 			if (consecutiveWriteFailures >= MAX_CONSECUTIVE_WRITE_RETRIES) {
-				emitError("CYD BLE write failed " + consecutiveWriteFailures + " times, closing connection", null);
-				close();
+				emitError(link, "CYD BLE write failed " + consecutiveWriteFailures + " times, closing connection", null);
+				closeLink(link);
 			} else {
 				// Retry after a short delay
 				mainHandler.postDelayed(this::writeNextChunk, 200L);
 			}
 		} else {
 			synchronized (lock) {
+				if (closed || link != linkId) {
+					// No watchdog for a write on a link that is gone: it would close the next link
+					return;
+				}
 				consecutiveWriteFailures = 0;
 			}
 			// Schedule a timeout watchdog in case onCharacteristicWrite never fires
@@ -269,35 +290,43 @@ public final class CydBleUartClient implements AutoCloseable {
 	}
 
 	@SuppressLint("MissingPermission")
-	private void enableTxNotifications(@NonNull BluetoothGatt gatt,
+	private void enableTxNotifications(int link, @NonNull BluetoothGatt gatt,
 	                                   @NonNull BluetoothGattCharacteristic txCharacteristic) {
 		if (!gatt.setCharacteristicNotification(txCharacteristic, true)) {
-			emitError("CYD BLE TX notification setup failed", null);
-			close();
+			emitError(link, "CYD BLE TX notification setup failed", null);
+			closeLink(link);
 			return;
 		}
 		BluetoothGattDescriptor descriptor = txCharacteristic.getDescriptor(CLIENT_CHARACTERISTIC_CONFIG_UUID);
 		if (descriptor == null) {
-			emitError("CYD BLE TX characteristic is missing CCCD", null);
-			close();
+			emitError(link, "CYD BLE TX characteristic is missing CCCD", null);
+			closeLink(link);
 			return;
 		}
 		descriptor.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
 		if (!gatt.writeDescriptor(descriptor)) {
-			emitError("CYD BLE TX notification descriptor write failed", null);
-			close();
+			emitError(link, "CYD BLE TX notification descriptor write failed", null);
+			closeLink(link);
 		}
 	}
 
-	private void handleNotification(@Nullable byte[] data) {
-		List<CydMessageParser.ParsedMessage> messages = parser.accept(data);
+	private void handleNotification(@NonNull BluetoothGatt gatt, @Nullable byte[] data) {
+		int link;
+		List<CydMessageParser.ParsedMessage> messages;
+		synchronized (lock) {
+			if (gatt != bluetoothGatt) {
+				return;
+			}
+			link = linkId;
+			messages = parser.accept(data);
+		}
 		for (CydMessageParser.ParsedMessage message : messages) {
-			emitLine(message.rawLine);
+			emitLine(link, message.rawLine);
 			if (message.type == CydMessageParser.MessageType.PAIR_STATUS && message.pairStatus != null) {
-				emitPairStatus(message.pairStatus);
+				emitPairStatus(link, message.pairStatus);
 			} else if (message.type == CydMessageParser.MessageType.DETECTION
 					&& message.detectionCandidate != null) {
-				emitDetection(message.detectionCandidate);
+				emitDetection(link, message.detectionCandidate);
 			}
 		}
 	}
@@ -332,10 +361,23 @@ public final class CydBleUartClient implements AutoCloseable {
 
 	/**
 	 * Drops the connection without telling the listener, for a caller that starts over by itself.
+	 * Nothing that this connection has reported so far reaches the listener afterwards either.
 	 */
 	public void closeQuietly() {
 		synchronized (lock) {
 			closeLocked(false);
+		}
+	}
+
+	/**
+	 * Closes the link with this number and tells the listener. Does nothing if that link has been
+	 * replaced already, so that a late failure of an old link cannot take the next one down.
+	 */
+	private void closeLink(int link) {
+		synchronized (lock) {
+			if (link == linkId) {
+				closeLocked(true);
+			}
 		}
 	}
 
@@ -357,8 +399,12 @@ public final class CydBleUartClient implements AutoCloseable {
 			gatt.disconnect();
 			gatt.close();
 		}
-		if (notify && (!wasClosed || gatt != null)) {
-			emitDisconnected();
+		if (!notify) {
+			// The caller starts over. An event of this link that is still on its way to the listener
+			// would arrive after that and be taken for news about the next link.
+			linkId++;
+		} else if (!wasClosed || gatt != null) {
+			emitDisconnected(linkId);
 		}
 	}
 
@@ -366,6 +412,7 @@ public final class CydBleUartClient implements AutoCloseable {
 		@SuppressLint("MissingPermission")
 		@Override
 		public void onConnectionStateChange(BluetoothGatt gatt, int status, int newState) {
+			int link;
 			boolean wasReady;
 			boolean wasWaiting;
 			synchronized (lock) {
@@ -373,16 +420,17 @@ public final class CydBleUartClient implements AutoCloseable {
 					// Late callback of a connection that was already replaced
 					return;
 				}
+				link = linkId;
 				wasReady = ready;
 				wasWaiting = waitingForDevice;
 			}
 			if (status == BluetoothGatt.GATT_SUCCESS && newState == BluetoothProfile.STATE_CONNECTED) {
 				if (wasWaiting) {
-					emitConnecting(gatt.getDevice());
+					emitConnecting(link, gatt.getDevice());
 				}
 				if (!gatt.discoverServices()) {
-					emitError("CYD BLE service discovery could not be started", null);
-					close();
+					emitError(link, "CYD BLE service discovery could not be started", null);
+					closeLink(link);
 				}
 				return;
 			}
@@ -391,53 +439,61 @@ public final class CydBleUartClient implements AutoCloseable {
 					// The board was switched off or went out of range, which is routine
 					LOG.info("CYD BLE link ended: " + status);
 				} else if (status != BluetoothGatt.GATT_SUCCESS) {
-					emitError("CYD BLE connection failed: " + status, null);
+					emitError(link, "CYD BLE connection failed: " + status, null);
 				}
-				synchronized (lock) {
-					closeLocked(true);
-				}
+				closeLink(link);
 			} else if (status != BluetoothGatt.GATT_SUCCESS) {
-				emitError("CYD BLE connection state failed: " + status, null);
-				synchronized (lock) {
-					closeLocked(true);
-				}
+				emitError(link, "CYD BLE connection state failed: " + status, null);
+				closeLink(link);
 			}
 		}
 
 		@SuppressLint("MissingPermission")
 		@Override
 		public void onServicesDiscovered(BluetoothGatt gatt, int status) {
+			int link = getLinkOf(gatt);
+			if (link == NO_LINK) {
+				return;
+			}
 			if (status != BluetoothGatt.GATT_SUCCESS) {
-				emitError("CYD BLE service discovery failed: " + status, null);
-				close();
+				emitError(link, "CYD BLE service discovery failed: " + status, null);
+				closeLink(link);
 				return;
 			}
 			BluetoothGattService uartService = gatt.getService(UART_SERVICE_UUID);
 			if (uartService == null) {
-				emitError("CYD BLE UART service not found", null);
-				close();
+				emitError(link, "CYD BLE UART service not found", null);
+				closeLink(link);
 				return;
 			}
 			BluetoothGattCharacteristic rx = uartService.getCharacteristic(UART_RX_CHARACTERISTIC_UUID);
 			BluetoothGattCharacteristic tx = uartService.getCharacteristic(UART_TX_CHARACTERISTIC_UUID);
 			if (rx == null || tx == null) {
-				emitError("CYD BLE UART characteristics not found", null);
-				close();
+				emitError(link, "CYD BLE UART characteristics not found", null);
+				closeLink(link);
 				return;
 			}
 			synchronized (lock) {
+				if (gatt != bluetoothGatt) {
+					return;
+				}
 				rxCharacteristic = rx;
 			}
 			gatt.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH);
 			if (!gatt.requestMtu(REQUESTED_MTU)) {
-				enableTxNotifications(gatt, tx);
+				enableTxNotifications(link, gatt, tx);
 			}
 		}
 
 		@Override
 		public void onMtuChanged(BluetoothGatt gatt, int mtu, int status) {
-			if (status == BluetoothGatt.GATT_SUCCESS) {
-				synchronized (lock) {
+			int link;
+			synchronized (lock) {
+				if (gatt != bluetoothGatt) {
+					return;
+				}
+				link = linkId;
+				if (status == BluetoothGatt.GATT_SUCCESS) {
 					maxPayloadBytes = Math.max(DEFAULT_ATT_PAYLOAD_BYTES, mtu - 3);
 				}
 			}
@@ -445,25 +501,32 @@ public final class CydBleUartClient implements AutoCloseable {
 			BluetoothGattCharacteristic tx = uartService != null
 					? uartService.getCharacteristic(UART_TX_CHARACTERISTIC_UUID) : null;
 			if (tx != null) {
-				enableTxNotifications(gatt, tx);
+				enableTxNotifications(link, gatt, tx);
 			} else {
-				emitError("CYD BLE UART TX characteristic not available after MTU request", null);
-				close();
+				emitError(link, "CYD BLE UART TX characteristic not available after MTU request", null);
+				closeLink(link);
 			}
 		}
 
 		@Override
 		public void onDescriptorWrite(BluetoothGatt gatt, BluetoothGattDescriptor descriptor, int status) {
 			if (CLIENT_CHARACTERISTIC_CONFIG_UUID.equals(descriptor.getUuid())) {
-				if (status == BluetoothGatt.GATT_SUCCESS) {
-					synchronized (lock) {
+				int link;
+				synchronized (lock) {
+					if (gatt != bluetoothGatt) {
+						return;
+					}
+					link = linkId;
+					if (status == BluetoothGatt.GATT_SUCCESS) {
 						ready = true;
 					}
-					emitReady();
+				}
+				if (status == BluetoothGatt.GATT_SUCCESS) {
+					emitReady(link);
 					mainHandler.postDelayed(CydBleUartClient.this::sendHello, INITIAL_WRITE_DELAY_MS);
 				} else {
-					emitError("CYD BLE notification descriptor write failed: " + status, null);
-					close();
+					emitError(link, "CYD BLE notification descriptor write failed: " + status, null);
+					closeLink(link);
 				}
 			}
 		}
@@ -472,16 +535,21 @@ public final class CydBleUartClient implements AutoCloseable {
 		public void onCharacteristicWrite(BluetoothGatt gatt,
 		                                  BluetoothGattCharacteristic characteristic,
 		                                  int status) {
+			int link = getLinkOf(gatt);
+			if (link == NO_LINK) {
+				// The write belonged to a link that is gone, and the next one has its own writes
+				return;
+			}
 			mainHandler.removeCallbacks(writeTimeoutRunnable);
 			if (status != BluetoothGatt.GATT_SUCCESS) {
-				emitError("CYD BLE characteristic write failed: " + status, null);
+				emitError(link, "CYD BLE characteristic write failed: " + status, null);
 				synchronized (lock) {
 					writeInProgress = false;
 				writeQueue.clear();
 				consecutiveWriteFailures++;
 			}
 			if (consecutiveWriteFailures >= MAX_CONSECUTIVE_WRITE_RETRIES) {
-				close();
+				closeLink(link);
 			}
 			return;
 		}
@@ -495,69 +563,81 @@ public final class CydBleUartClient implements AutoCloseable {
 		@Override
 		public void onCharacteristicChanged(BluetoothGatt gatt,
 		                                    BluetoothGattCharacteristic characteristic) {
-			handleNotification(characteristic.getValue());
+			handleNotification(gatt, characteristic.getValue());
 		}
 
 		@Override
 		public void onCharacteristicChanged(BluetoothGatt gatt,
 		                                    BluetoothGattCharacteristic characteristic,
 		                                    byte[] value) {
-			handleNotification(value);
+			handleNotification(gatt, value);
 		}
 	};
 
-	private void emitConnecting(@NonNull BluetoothDevice device) {
-		Listener current = listener;
-		if (current != null) {
-			mainHandler.post(() -> current.onCydConnecting(device));
+	/**
+	 * @return the number of the link that this callback is about, or {@link #NO_LINK} if that link
+	 * has been replaced or closed
+	 */
+	private int getLinkOf(@NonNull BluetoothGatt gatt) {
+		synchronized (lock) {
+			return gatt == bluetoothGatt ? linkId : NO_LINK;
 		}
 	}
 
-	private void emitReady() {
+	/**
+	 * Hands an event to the listener on the main thread, unless its link has been replaced or
+	 * dropped quietly by then. The listener has moved on in that case: told that an old link is
+	 * connecting, it would wait for a link that no longer exists.
+	 */
+	private void emit(int link, @NonNull ListenerEvent event) {
 		Listener current = listener;
 		if (current != null) {
-			mainHandler.post(current::onCydReady);
+			mainHandler.post(() -> {
+				synchronized (lock) {
+					if (link != linkId) {
+						return;
+					}
+				}
+				event.deliverTo(current);
+			});
 		}
 	}
 
-	private void emitDisconnected() {
-		Listener current = listener;
-		if (current != null) {
-			mainHandler.post(current::onCydDisconnected);
-		}
+	private void emitConnecting(int link, @NonNull BluetoothDevice device) {
+		emit(link, current -> current.onCydConnecting(device));
 	}
 
-	private void emitLine(@NonNull String line) {
-		Listener current = listener;
-		if (current != null) {
-			mainHandler.post(() -> current.onCydLine(line));
-		}
+	private void emitReady(int link) {
+		emit(link, Listener::onCydReady);
 	}
 
-	private void emitPairStatus(@NonNull CydPairStatus status) {
-		Listener current = listener;
-		if (current != null) {
-			mainHandler.post(() -> current.onCydPairStatus(status));
-		}
+	private void emitDisconnected(int link) {
+		emit(link, Listener::onCydDisconnected);
 	}
 
-	private void emitDetection(@NonNull CydDetectionCandidate candidate) {
-		Listener current = listener;
-		if (current != null) {
-			mainHandler.post(() -> current.onCydDetection(candidate));
-		}
+	private void emitLine(int link, @NonNull String line) {
+		emit(link, current -> current.onCydLine(line));
 	}
 
-	private void emitError(@NonNull String message, @Nullable Throwable error) {
+	private void emitPairStatus(int link, @NonNull CydPairStatus status) {
+		emit(link, current -> current.onCydPairStatus(status));
+	}
+
+	private void emitDetection(int link, @NonNull CydDetectionCandidate candidate) {
+		emit(link, current -> current.onCydDetection(candidate));
+	}
+
+	private void emitError(int link, @NonNull String message, @Nullable Throwable error) {
 		if (error != null) {
 			LOG.error(message, error);
 		} else {
 			LOG.error(message);
 		}
-		Listener current = listener;
-		if (current != null) {
-			mainHandler.post(() -> current.onCydError(message, error));
-		}
+		emit(link, current -> current.onCydError(message, error));
+	}
+
+	private interface ListenerEvent {
+		void deliverTo(@NonNull Listener listener);
 	}
 
 	public static boolean isLikelyCydDevice(@Nullable String name) {
