@@ -15,6 +15,7 @@ import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelUuid;
+import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -46,6 +47,9 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 	private static final long GPS_SEND_INTERVAL_MS = 1_000L;
 	private static final long CONNECT_RETRY_DELAY_MS = 2_000L;
 	private static final long MAX_RECONNECT_DELAY_MS = 30_000L;
+	// A request to connect when in range that ends this soon ended without the board
+	private static final long CONNECT_REQUEST_FAILED_AT_ONCE_MS = 1_000L;
+	private static final int MAX_CONNECT_REQUESTS_FAILED_AT_ONCE = 3;
 	private static final int MAX_CONNECT_RETRIES = 10;
 	private static final int MAX_RECENT_DETECTIONS = 20;
 	private static final long MAX_PHONE_LOCATION_AGE_MS = 30_000L; // 30 seconds
@@ -87,6 +91,8 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 	@Nullable
 	private CydConnectionListener connectionListener;
 	private int connectRetryAttempts;
+	private long lastConnectRequestAtMs;
+	private int connectRequestsFailedAtOnce;
 	private boolean manualDisconnect;
 
 	public CydHardwareManager(@NonNull OsmandApplication app) {
@@ -503,6 +509,9 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 			return false;
 		}
 		setState(State.WAITING, app.getString(R.string.flockfree_cyd_status_waiting));
+		synchronized (lock) {
+			lastConnectRequestAtMs = SystemClock.elapsedRealtime();
+		}
 		return client.connectWhenInRange(app, adapter.getRemoteDevice(address));
 	}
 
@@ -512,17 +521,13 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 		}
 		int attempt;
 		if (getKnownBoardAddress() != null) {
-			synchronized (lock) {
-				attempt = ++connectRetryAttempts;
-			}
 			setState(State.WAITING, app.getString(R.string.flockfree_cyd_status_waiting));
 			handler.removeCallbacks(connectRetryRunnable);
-			if (attempt == 1) {
-				// Right away, because a timer may not fire until the phone wakes up again
+			long pauseMs = getConnectRequestPauseMs();
+			if (pauseMs == 0L) {
 				retryScanAndConnect();
 			} else {
-				handler.postDelayed(connectRetryRunnable,
-						Math.min(CONNECT_RETRY_DELAY_MS * attempt, MAX_RECONNECT_DELAY_MS));
+				handler.postDelayed(connectRetryRunnable, pauseMs);
 			}
 			return true;
 		}
@@ -538,6 +543,33 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 		handler.removeCallbacks(connectRetryRunnable);
 		handler.postDelayed(connectRetryRunnable, CONNECT_RETRY_DELAY_MS * attempt);
 		return true;
+	}
+
+	/**
+	 * How long to wait before Android gets the next request to connect when in range. Normally not
+	 * at all: a timer does not run while the phone sleeps, so until it fired the app would say that
+	 * it is waiting for the board with nothing in place to notice the board. That happened when a
+	 * link was lost again before it was ready, as with a board that loses power while the engine
+	 * is started.
+	 * <p>
+	 * The exception is a request that fails at once several times in a row. The board has no part
+	 * in that, Bluetooth itself is in trouble, and asking again without a pause would keep the
+	 * phone busy for nothing.
+	 */
+	private long getConnectRequestPauseMs() {
+		synchronized (lock) {
+			long sinceRequestMs = SystemClock.elapsedRealtime() - lastConnectRequestAtMs;
+			if (lastConnectRequestAtMs == 0L || sinceRequestMs >= CONNECT_REQUEST_FAILED_AT_ONCE_MS) {
+				connectRequestsFailedAtOnce = 0;
+				return 0L;
+			}
+			connectRequestsFailedAtOnce++;
+			if (connectRequestsFailedAtOnce <= MAX_CONNECT_REQUESTS_FAILED_AT_ONCE) {
+				return 0L;
+			}
+			return Math.min(CONNECT_RETRY_DELAY_MS
+					* (connectRequestsFailedAtOnce - MAX_CONNECT_REQUESTS_FAILED_AT_ONCE), MAX_RECONNECT_DELAY_MS);
+		}
 	}
 
 	@NonNull
@@ -660,6 +692,7 @@ public final class CydHardwareManager implements AutoCloseable, CydBleUartClient
 		synchronized (lock) {
 			lastGpsSentAtMs = 0L;
 			connectRetryAttempts = 0;
+			connectRequestsFailedAtOnce = 0;
 			manualDisconnect = false;
 		}
 		setState(State.READY, app.getString(R.string.flockfree_cyd_status_ready));
