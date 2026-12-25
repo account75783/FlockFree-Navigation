@@ -776,6 +776,9 @@ required_strings = [
     "flockfree_cyd_service_channel_desc",
     "flockfree_cyd_service_notification_title",
     "flockfree_cyd_service_notification_text",
+    "flockfree_cyd_service_stopped_title",
+    "flockfree_cyd_service_stopped_text",
+    "flockfree_cyd_battery_optimization_desc",
 ]
 missing_strings = [item for item in required_strings if item not in strings]
 if missing_strings:
@@ -797,6 +800,8 @@ required_service = [
     "startForegroundService(intent)",
     "NotificationCompat.Builder",
     "R.drawable.ic_action_bluetooth",
+    "showStoppedNotification()",
+    "cancelStoppedNotification()",
 ]
 missing_service = [item for item in required_service if item not in service]
 if missing_service:
@@ -807,6 +812,7 @@ if missing_service:
 required_background_setup = [
     "requestCydNotifications()",
     "requestCydBackgroundLocation()",
+    "askForCydBatteryExemption()",
     "public void onRequestPermissionsResult(",
 ]
 missing_background_setup = [item for item in required_background_setup if item not in fragment]
