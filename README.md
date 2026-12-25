@@ -1,5 +1,25 @@
 # FlockFree Navigation
 
+> **About this fork (branch `cyd-test-build`)**
+>
+> A working concept on top of [yetisoldier/FlockFree-Navigation](https://github.com/yetisoldier/FlockFree-Navigation) that keeps a CYD-Flock-You board connected and supplied with phone GPS while the app is in the background. Offered upstream as a reference; take it, cherry-pick from it, or redo it your own way.
+>
+> What it changes:
+> - The CYD keeps getting GPS at 1 Hz with the map closed or the screen off.
+> - The app waits for a CYD it has used before and reconnects by itself after power cuts, Bluetooth off and on, and after Android closes the app for memory.
+> - Permission questions (notifications, "Allow all the time" location, battery optimization) come one at a time when the CYD is switched on.
+> - New switch **Keep CYD active in background**, on by default. Off means no service, no notification, nothing asked, and the CYD is only used while the app is on screen.
+> - CYD Wi-Fi detections arrive in the app despite a formatting slip in the firmware's messages.
+>
+> Branches:
+> - `cyd-background-gps`: the changes alone, for a pull request.
+> - `pin-map-engine`: a two-line build fix (pins the OsmAnd map engine to 5.4).
+> - `cyd-test-build`: both of the above, built as a separate app named "FlockFree CYD" that installs next to the original.
+>
+> Tested on one phone: Galaxy S23 Ultra, Android 17, with a CYD-Flock-You board. A debug APK is built by the "Build debug apk" workflow under Actions.
+>
+> Written with Claude Fable 5.2 and tested by hand. `master` is unchanged from upstream.
+
 FlockFree Navigation is an OsmAnd fork with an in-tree FlockFree plugin for Flock camera awareness, optional CYD companion hardware integration, traffic-aware routing with user-provided TomTom keys, and community reporting.
 
 ![FlockFree Splash](docs/screenshots/ff-splash-branding.png)
