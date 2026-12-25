@@ -1,5 +1,6 @@
 package net.osmand.plus.plugins.flockfree.cyd;
 
+import android.Manifest;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -57,6 +58,7 @@ public class CydBleService extends Service {
 	private CydHardwareManager hardwareManager;
 	private boolean started;
 	private boolean backgroundGpsAllowed;
+	private boolean restartedByAndroid;
 
 	private final BroadcastReceiver bluetoothStateReceiver = new BroadcastReceiver() {
 		@Override
@@ -93,6 +95,8 @@ public class CydBleService extends Service {
 
 	@Override
 	public int onStartCommand(@Nullable Intent intent, int flags, int startId) {
+		// Android passes no intent when it brings the service back after killing the app
+		restartedByAndroid = intent == null;
 		String action = intent != null ? intent.getStringExtra(EXTRA_ACTION) : ACTION_START;
 		if (ACTION_STOP.equals(action)) {
 			stopSelf();
@@ -100,7 +104,7 @@ public class CydBleService extends Service {
 		}
 		if (started) {
 			if (!backgroundGpsAllowed) {
-				// Started without GPS earlier, for example before location permission was granted
+				// Started without GPS earlier: no location permission yet, or restarted by Android
 				enterForegroundWithGps();
 			}
 			maybeStartBackgroundScan();
@@ -129,20 +133,26 @@ public class CydBleService extends Service {
 
 	/**
 	 * Android stops GPS for an app that is not visible unless its foreground service has the
-	 * "location" type. It only accepts that type with location permission, and only if the app was
-	 * visible when it asked for the service.
+	 * "location" type, and only if the app was visible when it asked for the service. After Android
+	 * restarts the service by itself, GPS also needs the "Allow all the time" permission. Without it
+	 * Android reports no error and just sends no positions, so the notification asks for help.
 	 */
 	private boolean enterForegroundWithGps() {
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
 				|| !OsmAndLocationProvider.isLocationPermissionAvailable(this)) {
 			return false;
 		}
+		if (restartedByAndroid && !AndroidUtils.hasPermission(this,
+				Manifest.permission.ACCESS_BACKGROUND_LOCATION)) {
+			return false;
+		}
+		backgroundGpsAllowed = true;
 		try {
 			startForeground(NOTIFICATION_ID, buildNotification(),
 					ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
 							| ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
-			backgroundGpsAllowed = true;
 		} catch (Exception e) {
+			backgroundGpsAllowed = false;
 			LOG.warn("CYD service continues without background GPS", e);
 		}
 		return backgroundGpsAllowed;
@@ -209,7 +219,9 @@ public class CydBleService extends Service {
 				? currentApp.getString(R.string.flockfree_cyd_service_notification_title)
 				: "FlockFree CYD Active";
 		String text = currentApp != null
-				? currentApp.getString(R.string.flockfree_cyd_service_notification_text)
+				? currentApp.getString(restartedByAndroid && !backgroundGpsAllowed
+						? R.string.flockfree_cyd_service_notification_no_gps
+						: R.string.flockfree_cyd_service_notification_text)
 				: "Monitoring for CYD-Flock-You hardware";
 		Intent contentIntent = new Intent(currentApp, MapActivity.class);
 		contentIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
