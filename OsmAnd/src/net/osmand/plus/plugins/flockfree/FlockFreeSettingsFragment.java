@@ -32,6 +32,7 @@ public class FlockFreeSettingsFragment extends BaseSettingsFragment {
 	private static final int MAX_DYNAMIC_STATUS_REFRESH_TICKS = 90;
 	private static final int WIFI_LOCATION_REQUEST_CODE = 46;
 	private static final int CYD_BACKGROUND_LOCATION_REQUEST_CODE = 47;
+	private static final int CYD_NOTIFICATIONS_REQUEST_CODE = 48;
 	private static final String CAMERA_DATA_STATUS_KEY = "flockfree_camera_data_status";
 	private static final String CAMERA_DATA_REFRESH_KEY = "flockfree_camera_data_refresh";
 	private static final String CAMERA_NEAREST_MAP_CENTER_KEY = "flockfree_camera_nearest_map_center";
@@ -341,7 +342,6 @@ public class FlockFreeSettingsFragment extends BaseSettingsFragment {
 					startDynamicStatusRefresh();
 					return false;
 				}
-				AndroidUtils.requestNotificationPermissionIfNeeded(mapActivity);
 				boolean accepted = super.onPreferenceChange(preference, newValue);
 				if (accepted) {
 					startCydScan(mapActivity);
@@ -556,7 +556,6 @@ public class FlockFreeSettingsFragment extends BaseSettingsFragment {
 			startDynamicStatusRefresh();
 			return;
 		}
-		AndroidUtils.requestNotificationPermissionIfNeeded(mapActivity);
 		plugin.CYD_BLE_ENABLED.set(true);
 		startCydScan(mapActivity);
 	}
@@ -564,20 +563,48 @@ public class FlockFreeSettingsFragment extends BaseSettingsFragment {
 	private void startCydScan(@NonNull MapActivity mapActivity) {
 		CydBleService.start(mapActivity);
 		plugin.getCydHardwareManager().startScanAndConnect(mapActivity);
-		requestBackgroundLocation(mapActivity);
+		requestCydNotifications();
 		setupCydStatusPreference();
 		startDynamicStatusRefresh();
 	}
 
+	/**
+	 * First of the things Android wants settled before the CYD keeps working while FlockFree is in
+	 * the background. Each one is asked for when the answer to the one before has arrived, because
+	 * Android shows one permission request at a time and drops any other without a word.
+	 */
+	private void requestCydNotifications() {
+		if (!isAdded()) {
+			return;
+		}
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+				&& !AndroidUtils.hasPermission(app, Manifest.permission.POST_NOTIFICATIONS)) {
+			requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS},
+					CYD_NOTIFICATIONS_REQUEST_CODE);
+		} else {
+			requestCydBackgroundLocation();
+		}
+	}
+
 	/** Lets the CYD get GPS again when Android closes the app for memory and restarts it. */
-	private void requestBackgroundLocation(@NonNull MapActivity mapActivity) {
+	private void requestCydBackgroundLocation() {
+		if (!isAdded()) {
+			return;
+		}
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-				&& AndroidUtils.hasPermission(mapActivity, Manifest.permission.ACCESS_FINE_LOCATION)
-				&& !AndroidUtils.hasPermission(mapActivity, Manifest.permission.ACCESS_BACKGROUND_LOCATION)) {
+				&& AndroidUtils.hasPermission(app, Manifest.permission.ACCESS_FINE_LOCATION)
+				&& !AndroidUtils.hasPermission(app, Manifest.permission.ACCESS_BACKGROUND_LOCATION)) {
 			app.showToastMessage(R.string.flockfree_cyd_background_location_needed);
-			ActivityCompat.requestPermissions(mapActivity,
-					new String[] {Manifest.permission.ACCESS_BACKGROUND_LOCATION},
+			requestPermissions(new String[] {Manifest.permission.ACCESS_BACKGROUND_LOCATION},
 					CYD_BACKGROUND_LOCATION_REQUEST_CODE);
+		}
+	}
+
+	@Override
+	public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+	                                       @NonNull int[] grantResults) {
+		if (requestCode == CYD_NOTIFICATIONS_REQUEST_CODE) {
+			requestCydBackgroundLocation();
 		}
 	}
 

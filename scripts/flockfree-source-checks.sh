@@ -185,7 +185,7 @@ required_fragment_tokens = [
     "REPORT_MAP_CENTER_KEY",
     "showAddCameraDialogAtMapCenter(getMapActivity())",
     "AndroidUtils.requestBLEPermissions(mapActivity)",
-    "AndroidUtils.requestNotificationPermissionIfNeeded(mapActivity)",
+    "Manifest.permission.POST_NOTIFICATIONS",
     "return false;",
 ]
 missing_fragment = [item for item in required_fragment_tokens if item not in fragment]
@@ -801,6 +801,17 @@ required_service = [
 missing_service = [item for item in required_service if item not in service]
 if missing_service:
     raise SystemExit("missing CYD foreground service implementation tokens:\n" + "\n".join(missing_service))
+
+# Android shows one permission request at a time and drops a second one, so the settings
+# screen asks in turn, each when the answer to the one before has arrived.
+required_background_setup = [
+    "requestCydNotifications()",
+    "requestCydBackgroundLocation()",
+    "public void onRequestPermissionsResult(",
+]
+missing_background_setup = [item for item in required_background_setup if item not in fragment]
+if missing_background_setup:
+    raise SystemExit("missing CYD background setup in the settings fragment:\n" + "\n".join(missing_background_setup))
 
 required_callers = [
     "CydBleService.start(",
