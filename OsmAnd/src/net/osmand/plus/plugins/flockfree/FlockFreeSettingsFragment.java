@@ -1,10 +1,12 @@
 package net.osmand.plus.plugins.flockfree;
 
 import android.Manifest;
+import android.content.Intent;
 import android.os.Build;
 import android.os.Handler;
 import java.util.List;
 import android.os.Looper;
+import android.provider.Settings;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
@@ -19,6 +21,7 @@ import net.osmand.plus.plugins.flockfree.cyd.CydDetectionCandidate;
 import net.osmand.plus.plugins.flockfree.cyd.CydHardwareManager;
 import net.osmand.plus.plugins.flockfree.widgets.NavigationTiltController;
 import net.osmand.plus.plugins.flockfree.wifi.WifiScannerManager;
+import net.osmand.plus.settings.controllers.BatteryOptimizationController;
 import net.osmand.plus.settings.fragments.BaseSettingsFragment;
 import net.osmand.plus.settings.preferences.EditTextPreferenceEx;
 import net.osmand.plus.settings.preferences.ListPreferenceEx;
@@ -597,7 +600,31 @@ public class FlockFreeSettingsFragment extends BaseSettingsFragment {
 			app.showToastMessage(R.string.flockfree_cyd_background_location_needed);
 			requestPermissions(new String[] {Manifest.permission.ACCESS_BACKGROUND_LOCATION},
 					CYD_BACKGROUND_LOCATION_REQUEST_CODE);
+		} else {
+			askForCydBatteryExemption();
 		}
+	}
+
+	/**
+	 * Android 12 and later restart the CYD service after closing the app for memory, but only let
+	 * it keep the link if the app is exempt from battery optimization.
+	 */
+	private void askForCydBatteryExemption() {
+		MapActivity mapActivity = getMapActivity();
+		if (mapActivity == null || !AndroidUtils.isActivityNotDestroyed(mapActivity)
+				|| Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+				|| BatteryOptimizationController.isIgnoringBatteryOptimizations(app)) {
+			return;
+		}
+		androidx.appcompat.app.AlertDialog.Builder builder =
+				new androidx.appcompat.app.AlertDialog.Builder(mapActivity);
+		builder.setTitle(R.string.battery_optimization);
+		builder.setMessage(R.string.flockfree_cyd_battery_optimization_desc);
+		builder.setPositiveButton(R.string.battery_optimization_settings, (dialog, which) ->
+				AndroidUtils.startActivityIfSafe(mapActivity,
+						new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)));
+		builder.setNegativeButton(R.string.shared_string_cancel, null);
+		builder.show();
 	}
 
 	@Override
@@ -605,6 +632,8 @@ public class FlockFreeSettingsFragment extends BaseSettingsFragment {
 	                                       @NonNull int[] grantResults) {
 		if (requestCode == CYD_NOTIFICATIONS_REQUEST_CODE) {
 			requestCydBackgroundLocation();
+		} else if (requestCode == CYD_BACKGROUND_LOCATION_REQUEST_CODE) {
+			askForCydBatteryExemption();
 		}
 	}
 

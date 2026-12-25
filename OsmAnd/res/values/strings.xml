@@ -284,6 +284,9 @@
 	<string name="flockfree_cyd_service_notification_text">Monitoring for CYD-Flock-You hardware</string>
 	<string name="flockfree_cyd_service_notification_no_gps">No GPS for the CYD. Tap to open FlockFree and turn it back on.</string>
 	<string name="flockfree_cyd_background_location_needed">Choose “Allow all the time” so the CYD keeps getting GPS if Android restarts FlockFree.</string>
+	<string name="flockfree_cyd_battery_optimization_desc">Android may close FlockFree to free memory. It only lets the CYD link start again by itself if battery optimization is switched off for FlockFree (battery use: Unrestricted).</string>
+	<string name="flockfree_cyd_service_stopped_title">FlockFree CYD stopped</string>
+	<string name="flockfree_cyd_service_stopped_text">Android closed FlockFree and did not let the CYD link start again. Tap to open FlockFree and reconnect. To prevent this, switch off battery optimization for FlockFree.</string>
 	<string name="flockfree_alpr_camera">ALPR Camera</string>
 	<string name="flockfree_report_brand_label">Brand:</string>
 	<string name="flockfree_report_direction_label">Direction (optional):</string>

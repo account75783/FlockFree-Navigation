@@ -47,6 +47,8 @@ public class CydBleService extends Service {
 
 	public static final String CHANNEL_ID = "flockfree_cyd_service";
 	public static final int NOTIFICATION_ID = 200;
+	// Not the service's own notification, which Android removes together with the service
+	private static final int STOPPED_NOTIFICATION_ID = 201;
 	private static final String EXTRA_ACTION = "action";
 	private static final String ACTION_START = "start";
 	private static final String ACTION_STOP = "stop";
@@ -99,6 +101,7 @@ public class CydBleService extends Service {
 		restartedByAndroid = intent == null;
 		String action = intent != null ? intent.getStringExtra(EXTRA_ACTION) : ACTION_START;
 		if (ACTION_STOP.equals(action)) {
+			cancelStoppedNotification();
 			stopSelf();
 			return START_NOT_STICKY;
 		}
@@ -124,9 +127,16 @@ public class CydBleService extends Service {
 		} catch (Exception e) {
 			LOG.error("Failed to start CydBleService foreground", e);
 			started = false;
+			if (restartedByAndroid) {
+				// Android 12 and later let a service that they restarted run in the foreground only
+				// if the app is exempt from battery optimization. Without the service the CYD
+				// stays disconnected until FlockFree is opened, and nothing else would say so.
+				showStoppedNotification();
+			}
 			stopSelf();
 			return START_NOT_STICKY;
 		}
+		cancelStoppedNotification();
 		maybeStartBackgroundScan();
 		return START_STICKY;
 	}
@@ -135,7 +145,8 @@ public class CydBleService extends Service {
 	 * Android stops GPS for an app that is not visible unless its foreground service has the
 	 * "location" type, and only if the app was visible when it asked for the service. After Android
 	 * restarts the service by itself, GPS also needs the "Allow all the time" permission. Without it
-	 * Android reports no error and just sends no positions, so the notification asks for help.
+	 * Android 14 and later refuse the "location" type, and earlier versions accept it but send no
+	 * positions. So the service then runs without that type and its notification asks for help.
 	 */
 	private boolean enterForegroundWithGps() {
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
@@ -214,28 +225,58 @@ public class CydBleService extends Service {
 	}
 
 	private Notification buildNotification() {
-		OsmandApplication currentApp = app != null ? app : (OsmandApplication) getApplication();
-		String title = currentApp != null
-				? currentApp.getString(R.string.flockfree_cyd_service_notification_title)
-				: "FlockFree CYD Active";
-		String text = currentApp != null
-				? currentApp.getString(restartedByAndroid && !backgroundGpsAllowed
+		return buildNotification(R.string.flockfree_cyd_service_notification_title,
+				restartedByAndroid && !backgroundGpsAllowed
 						? R.string.flockfree_cyd_service_notification_no_gps
-						: R.string.flockfree_cyd_service_notification_text)
-				: "Monitoring for CYD-Flock-You hardware";
+						: R.string.flockfree_cyd_service_notification_text,
+				true);
+	}
+
+	private Notification buildNotification(int titleId, int textId, boolean serviceRunning) {
+		OsmandApplication currentApp = app != null ? app : (OsmandApplication) getApplication();
+		String text = currentApp.getString(textId);
 		Intent contentIntent = new Intent(currentApp, MapActivity.class);
 		contentIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
 		PendingIntent pendingIntent = PendingIntent.getActivity(currentApp, 0, contentIntent,
 				PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 		return new NotificationCompat.Builder(currentApp, CHANNEL_ID)
-				.setContentTitle(title)
+				.setContentTitle(currentApp.getString(titleId))
 				.setContentText(text)
+				// Shows all of a text that is longer than one line
+				.setStyle(new NotificationCompat.BigTextStyle().bigText(text))
 				.setSmallIcon(R.drawable.ic_action_bluetooth)
-				.setOngoing(true)
+				.setOngoing(serviceRunning)
+				.setAutoCancel(!serviceRunning)
 				.setPriority(NotificationCompat.PRIORITY_LOW)
-				.setCategory(NotificationCompat.CATEGORY_SERVICE)
+				.setCategory(serviceRunning
+						? NotificationCompat.CATEGORY_SERVICE : NotificationCompat.CATEGORY_ERROR)
 				.setContentIntent(pendingIntent)
 				.build();
+	}
+
+	/**
+	 * Says that the CYD is no longer connected and how to get it back. Tapping it opens FlockFree,
+	 * which starts the service again.
+	 */
+	private void showStoppedNotification() {
+		NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+		if (manager == null) {
+			return;
+		}
+		try {
+			manager.notify(STOPPED_NOTIFICATION_ID, buildNotification(
+					R.string.flockfree_cyd_service_stopped_title,
+					R.string.flockfree_cyd_service_stopped_text, false));
+		} catch (RuntimeException e) {
+			LOG.warn("CYD stopped notification could not be shown", e);
+		}
+	}
+
+	private void cancelStoppedNotification() {
+		NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+		if (manager != null) {
+			manager.cancel(STOPPED_NOTIFICATION_ID);
+		}
 	}
 
 	private void createNotificationChannel() {
