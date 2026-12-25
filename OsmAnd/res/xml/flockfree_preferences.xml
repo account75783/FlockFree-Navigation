@@ -16,6 +16,13 @@
 		android:title="@string/flockfree_cyd_ble" />
 
 	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
+		android:key="cyd_background_enabled"
+		android:layout="@layout/preference_with_descr_dialog_and_switch"
+		android:summaryOff="@string/shared_string_disabled"
+		android:summaryOn="@string/shared_string_enabled"
+		android:title="@string/flockfree_cyd_background" />
+
+	<net.osmand.plus.settings.preferences.SwitchPreferenceEx
 		android:key="wifi_scan_enabled"
 		android:layout="@layout/preference_with_descr_dialog_and_switch"
 		android:summaryOff="@string/shared_string_disabled"

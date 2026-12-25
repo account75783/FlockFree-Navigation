@@ -21,6 +21,7 @@ public final class FlockFreePreferences {
     public static final String TRAFFIC_ROUTING_ENABLED = "traffic_routing_enabled";
     public static final String TOMTOM_API_KEY = "tomtom_api_key";
     public static final String CYD_BLE_ENABLED = "cyd_ble_enabled";
+    public static final String CYD_BACKGROUND_ENABLED = "cyd_background_enabled";
     public static final String WIFI_SCAN_ENABLED = "wifi_scan_enabled";
     public static final String CAMERA_ROUTE_LAST_CHECK_SUMMARY = "camera_route_last_check_summary";
     public static final String ROUTE_TRADEOFF_SUMMARY = "route_tradeoff_summary";
@@ -62,6 +63,7 @@ public final class FlockFreePreferences {
     public static final int DEFAULT_CAMERA_ALERT_DISTANCE = 300;        // meters
     public static final long DEFAULT_CAMERA_DATA_LAST_UPDATE = 0L;
     public static final boolean DEFAULT_CYD_BLE_ENABLED = false;
+    public static final boolean DEFAULT_CYD_BACKGROUND_ENABLED = true;
     public static final boolean DEFAULT_WIFI_SCAN_ENABLED = false;
     public static final boolean DEFAULT_RENDERER_MIGRATION_DONE = false;
     public static final boolean DEFAULT_VISUAL_DEFAULTS_MIGRATION_DONE = false;

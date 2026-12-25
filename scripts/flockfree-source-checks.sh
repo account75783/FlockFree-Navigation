@@ -113,6 +113,7 @@ required_xml_keys = {
     "flockfree_reporting",
     "flockfree_report_last_draft",
     "cyd_ble_enabled",
+    "cyd_background_enabled",
     "flockfree_camera_data_refresh",
     "flockfree_camera_nearest_map_center",
     "flockfree_camera_nearest_last_check",
@@ -154,6 +155,7 @@ for key in [
     "CAMERA_ALERTS_ENABLED",
     "CAMERA_ALERT_DISTANCE",
     "CYD_BLE_ENABLED",
+    "CYD_BACKGROUND_ENABLED",
     "CAMERA_ROUTE_LAST_CHECK_SUMMARY",
     "CAMERA_ALERT_LAST_CHECK_SUMMARY",
     "CAMERA_REPORT_LAST_DRAFT_SUMMARY",
@@ -818,6 +820,19 @@ required_background_setup = [
 missing_background_setup = [item for item in required_background_setup if item not in fragment]
 if missing_background_setup:
     raise SystemExit("missing CYD background setup in the settings fragment:\n" + "\n".join(missing_background_setup))
+
+# "Keep CYD active in background": switched off there is no service, and the link ends when
+# FlockFree leaves the screen.
+required_background_switch = {
+    "CYD_BACKGROUND_ENABLED.get()": plugin,
+    "onAppLeftScreen()": plugin,
+    "ProcessLifecycleOwner": plugin,
+    "onCydBackgroundChanged(": fragment,
+    "flockfree_cyd_background_description": strings,
+}
+missing_background_switch = [item for item, text in required_background_switch.items() if item not in text]
+if missing_background_switch:
+    raise SystemExit("missing CYD background switch wiring:\n" + "\n".join(missing_background_switch))
 
 required_callers = [
     "CydBleService.start(",

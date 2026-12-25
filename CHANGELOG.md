@@ -4,6 +4,9 @@ All notable changes to FlockFree Navigation are documented here.
 
 ## [Unreleased]
 
+### Added
+- **Keep CYD active in background:** New switch under CYD BLE, on by default. Switched off, FlockFree only uses the CYD while it is on screen: no background service, no notification, and it asks for neither "Allow all the time" location nor the battery setting.
+
 ### Fixed
 - **CYD GPS in the background:** FlockFree now keeps sending GPS to the CYD when the map is closed or the screen is off. Before, GPS stopped with the map screen unless you were navigating or recording a track.
 - **CYD after Android closes FlockFree:** When Android closes FlockFree to free memory, the CYD link and its GPS come back by themselves if battery optimization is switched off for FlockFree and location is set to "Allow all the time". FlockFree asks for both when the CYD is switched on, one request at a time. If Android does not let the link start again, a notification says so, and opening FlockFree brings it back.
