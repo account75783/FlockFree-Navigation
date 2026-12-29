@@ -33,6 +33,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
@@ -1411,14 +1412,23 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 		List<CameraData.CameraPoint> cameras =
 				plugin.getAvoidanceHelper().findCamerasNearRouteLocations(remainingRoute, radius);
 		int count = cameras.size();
-		if (flockFreeCameraText != null) flockFreeCameraText.setText(String.valueOf(count));
+		boolean nightMode = app.getDaynightHelper().isNightMode(MAP);
+		flockFreeCameraWidget.setBackgroundResource(nightMode
+				? R.drawable.bg_flockfree_second_next_turn_chip_night
+				: R.drawable.bg_flockfree_second_next_turn_chip);
+		if (flockFreeCameraText != null) {
+			flockFreeCameraText.setText(String.valueOf(count));
+			flockFreeCameraText.setTextColor(ContextCompat.getColor(this, nightMode
+					? R.color.google_maps_nav_bar_text_night : R.color.google_maps_text_primary));
+		}
 		if (flockFreeCameraSubText != null) {
 			flockFreeCameraSubText.setText(app.getString(count == 0
 					? R.string.flockfree_widget_no_route_cameras_left
 					: R.string.flockfree_widget_route_cameras_left));
+			flockFreeCameraSubText.setTextColor(ContextCompat.getColor(this, nightMode
+					? R.color.google_maps_nav_bar_text_secondary_night : R.color.google_maps_text_secondary));
 		}
 		if (flockFreeCameraIcon != null) {
-			boolean nightMode = app.getDaynightHelper().isNightMode(MAP);
 			flockFreeCameraIcon.setImageResource(nightMode
 					? R.drawable.widget_camera_route_night : R.drawable.widget_camera_route_day);
 		}

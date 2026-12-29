@@ -414,6 +414,9 @@ public class StreetNameWidget extends MapWidget {
 				View pill = vg.getChildAt(0);
 				if (pill instanceof android.widget.LinearLayout) {
 					pill.setTranslationX(shift);
+					pill.setBackgroundResource(isNightMode()
+							? R.drawable.bg_flockfree_second_next_turn_chip_night
+							: R.drawable.bg_flockfree_second_next_turn_chip);
 				}
 			}
 			view.setPadding(0, 0, 0, 0);
