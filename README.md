@@ -10,13 +10,16 @@
 > - Permission questions (notifications, "Allow all the time" location, battery optimization) come one at a time when the CYD is switched on.
 > - New switch **Keep CYD active in background**, on by default. Off means no service, no notification, nothing asked, and the CYD is only used while the app is on screen.
 > - CYD Wi-Fi detections arrive in the app despite a formatting slip in the firmware's messages.
+> - Adding or editing a favorite and turning the phone no longer crash the app. The old map renderer is now built from OsmAnd 5.4, like the map engine.
+> - Parts of the map screen no longer cover each other: the camera count, the row with Routes, Gas and Coffee, the search button and the "faster route" prompt. White text on white is gone.
 >
 > Branches:
 > - `cyd-background-gps`: the changes alone, for a pull request.
 > - `pin-map-engine`: a two-line build fix (pins the OsmAnd map engine to 5.4).
-> - `cyd-test-build`: both of the above, built as a separate app named "FlockFree CYD" that installs next to the original.
+> - `fix/hud-overlaps`: the drawing fixes alone, for a pull request.
+> - `cyd-test-build`: all of the above and the crash fix, built as a separate app named "FlockFree CYD" that installs next to the original.
 >
-> Tested on one phone: Galaxy S23 Ultra, Android 17, with a CYD-Flock-You board. A debug APK is built by the "Build debug apk" workflow under Actions.
+> Tested on one phone: Galaxy S23 Ultra, Android 17, with a CYD-Flock-You board. The drawing fixes and the crash fix have so far only run in an emulator. A debug APK is built by the "Build debug apk" workflow under Actions.
 >
 > Written with Claude Fable 5.2 and tested by hand. `master` is unchanged from upstream.
 
