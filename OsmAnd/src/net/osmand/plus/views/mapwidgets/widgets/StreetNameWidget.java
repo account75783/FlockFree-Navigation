@@ -15,6 +15,7 @@ import android.graphics.drawable.Drawable;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -93,6 +94,7 @@ public class StreetNameWidget extends MapWidget {
 	private final TurnDrawable turnDrawable;
 	private int shadowRadius;
 	private boolean showMarker;
+	private int pillShift;
 	private List<RoadShield> cachedRoadShields;
 
 	@Override
@@ -119,6 +121,9 @@ public class StreetNameWidget extends MapWidget {
 		exitRefText = view.findViewById(R.id.map_exit_ref);
 		shieldImagesContainer = view.findViewById(R.id.map_shields_container);
 		turnIcon = view.findViewById(R.id.map_turn_icon);
+
+		((ViewGroup) view).getChildAt(0).addOnLayoutChangeListener((v, left, top, right, bottom,
+				oldLeft, oldTop, oldRight, oldBottom) -> updatePillPosition(v));
 
 		view.setOnLongClickListener(v -> {
 			ScreenLayoutMode layoutMode = ScreenLayoutMode.getDefault(v.getContext());
@@ -392,6 +397,14 @@ public class StreetNameWidget extends MapWidget {
 		return paint;
 	}
 
+	/**
+	 * A long street name moves less than a short one, the panel would cut off its end.
+	 */
+	private void updatePillPosition(@NonNull View pill) {
+		int spaceRight = ((View) pill.getParent()).getWidth() - pill.getRight();
+		pill.setTranslationX(Math.max(0, min(pillShift, spaceRight)));
+	}
+
 	public void updateColors(@NonNull TextState textState) {
 		super.updateColors(textState);
 
@@ -413,7 +426,8 @@ public class StreetNameWidget extends MapWidget {
 				android.view.ViewGroup vg = (android.view.ViewGroup) view;
 				View pill = vg.getChildAt(0);
 				if (pill instanceof android.widget.LinearLayout) {
-					pill.setTranslationX(shift);
+					pillShift = shift;
+					updatePillPosition(pill);
 					pill.setBackgroundResource(isNightMode()
 							? R.drawable.bg_flockfree_second_next_turn_chip_night
 							: R.drawable.bg_flockfree_second_next_turn_chip);
