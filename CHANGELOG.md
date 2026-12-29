@@ -19,6 +19,7 @@ All notable changes to FlockFree Navigation are documented here.
 - After turning the phone, OsmAnd's own search and map settings buttons no longer appear on top of FlockFree's.
 - No more thin line across the map under the turn cards.
 - White text on white: the exit number in the second turn card is readable by day, and at night the camera count and, with the phone sideways, the street name.
+- With the phone sideways, warning signs no longer cover the edge of the turn cards and the marker bar.
 
 ## [v1.9.5] - 2026-09-11
 

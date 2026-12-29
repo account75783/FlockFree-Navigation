@@ -55,7 +55,6 @@ public class MapHudLayout extends FrameLayout {
 	private static final float TOP_BAR_MAX_WIDTH_PERCENTAGE_PORTRAIT = 0.5f;
 	private static final float TOP_BAR_MAX_WIDTH_PERCENTAGE_LANDSCAPE = 0.6f;
 	private static final float FLOCKFREE_TOP_BAR_MAX_WIDTH_PERCENTAGE_LANDSCAPE = 0.36f;
-	private static final int FLOCKFREE_TOP_BAR_START_MARGIN_DP = 88;
 
 	private static final Log LOG = PlatformUtil.getLog(MapHudLayout.class);
 
@@ -731,7 +730,7 @@ public class MapHudLayout extends FrameLayout {
 				int rightWidth = rightWidgetsPanel.getVisibility() == VISIBLE ? rightWidgetsPanel.getWidth() : 0;
 
 				int targetWidth = (int) (totalWidth * FLOCKFREE_TOP_BAR_MAX_WIDTH_PERCENTAGE_LANDSCAPE);
-				leftMargin = (int) (dpToPx * FLOCKFREE_TOP_BAR_START_MARGIN_DP);
+				leftMargin = topButtonsMargin; // the warning sign, the widest thing beside the panel, needs 110 dp
 				int minRightMargin = Math.max(defaultMargin, rightWidth > 0 ? rightWidth + panelsMargin : 0);
 				rightMargin = Math.max(minRightMargin, totalWidth - leftMargin - targetWidth);
 			} else if (shouldCenterVerticalPanels()) {
