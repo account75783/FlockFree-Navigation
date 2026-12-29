@@ -17,6 +17,7 @@ All notable changes to FlockFree Navigation are documented here.
 - The stops row no longer flashes over the speedometer and the map buttons when navigation starts.
 - After turning the phone, OsmAnd's own search and map settings buttons no longer appear on top of FlockFree's.
 - No more thin line across the map under the turn cards.
+- White text on white: the exit number in the second turn card is readable by day, and at night the camera count and, with the phone sideways, the street name.
 
 ## [v1.9.5] - 2026-09-11
 
