@@ -33,6 +33,10 @@ jobs:
       uses: actions/checkout@v7
       with:
         repository: osmandapp/OsmAnd-core-legacy
+        # The old map renderer has to match the app's code, like the map engine in
+        # OsmAnd/build.gradle. Newer versions have map style properties that the app
+        # does not know, and then abort the app.
+        ref: r5.4
         path: core-legacy
     - name: checkout OsmAnd-build
       uses: actions/checkout@v7
