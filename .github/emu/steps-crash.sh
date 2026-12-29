@@ -55,39 +55,38 @@ adb shell am force-stop "$PKG"; launch; sleep 40
 adb logcat -b crash -c 2>/dev/null || true
 quick start
 
-stamp "1. turning the phone on the map"
-for i in 1 2 3; do turn 1 map; turn 0 map; done
+stamp "1. opening the screen to add a favorite"
+for i in 1 2 3; do
+  rotate 0 >/dev/null
+  timeout 30 adb shell input swipe 540 1000 540 1000 900; sleep 4
+  quick "favorite-$i-menu"
+  before="$(pid)"
+  tap_id context_menu_fav_view || tap 138 2030
+  sleep 7
+  after="$(pid)"
+  TURNS[add favorite]=$((${TURNS[add favorite]:-0} + 1))
+  quick "favorite-$i-editor"
+  if [ -n "$before" ] && [ "$before" = "$after" ]; then
+    stamp "favorite $i: ok"; back; back; back; launch; sleep 5
+  else
+    CRASHES[add favorite]=$((${CRASHES[add favorite]:-0} + 1))
+    stamp "favorite $i: THE APP DIED (process $before, now ${after:-none})"; why 3; launch; sleep 25
+  fi
+done
 
-stamp "2. turning the phone during navigation"
-nav; quick navigating
-for i in 1 2 3 4 5; do
-  drive 4; turn 1 navigation || nav
-  drive 4; turn 0 navigation || nav
+stamp "2. turning the phone on the map"
+for i in 1 2 3 4; do turn 1 map; turn 0 map; done
+
+stamp "3. turning the phone during navigation"
+nav; snap navigating; tap_text "Keep active"
+for i in $(seq 1 "${NAV_TURNS:-8}"); do
+  drive 2; turn 1 navigation || nav
+  drive 2; turn 0 navigation || nav
 done
 quick after-navigation
 
-stamp "3. the old map renderer switched on in the settings"
-adb shell am force-stop "$PKG"; rotate 0 >/dev/null
-P="/data/data/$PKG/shared_prefs/com.yetiwurks.flockfree.settings.xml"
-timeout 30 adb exec-out cat "$P" > prefs.xml
-python3 - <<'P'
-import re
-s = open('prefs.xml', encoding='utf-8').read()
-s = re.sub(r'\s*<boolean name="use_opengl_render"[^>]*/>', '', s)
-s = s.replace('</map>', '    <boolean name="use_opengl_render" value="false" />\n</map>')
-open('prefs.xml', 'w', encoding='utf-8').write(s)
-P
-adb push prefs.xml /data/local/tmp/prefs.xml >/dev/null
-adb shell "cat /data/local/tmp/prefs.xml > $P"        # keeps owner and label of the file
-for i in 1 2 3; do
-  adb shell am force-stop "$PKG"; launch; sleep 12; a="$(pid)"; sleep 18; b="$(pid)"
-  TURNS[old renderer]=$((${TURNS[old renderer]:-0} + 1))
-  if [ -n "$a" ] && [ "$a" = "$b" ]; then stamp "start $i with the old renderer: ok"; quick "old-renderer-$i"
-  else CRASHES[old renderer]=$((${CRASHES[old renderer]:-0} + 1)); stamp "start $i with the old renderer: THE APP DIED (process ${a:-none}, now ${b:-none})"; why 3; quick "old-renderer-$i"; fi
-done
-
 echo
 echo "RESULT for $(basename "$APK")"
-for k in map navigation "old renderer"; do echo "RESULT   $k: died ${CRASHES[$k]:-0} of ${TURNS[$k]:-0} times"; done
+for k in "add favorite" map navigation; do echo "RESULT   $k: died ${CRASHES[$k]:-0} of ${TURNS[$k]:-0} times"; done
 echo "RESULT   crash records of the system:"
 timeout 30 adb logcat -d -b crash 2>/dev/null | grep -E 'Abort message|FATAL EXCEPTION' | sed -E 's/^.*(Abort message|FATAL EXCEPTION)/\1/' | sort | uniq -c
