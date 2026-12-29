@@ -2,10 +2,11 @@
 
 adb shell wm size 1080x2316
 adb shell wm density 450
-adb emu geo fix -93.2349 45.1608
+timeout 20 adb emu geo fix -93.2349 45.1608 || true
 
-adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-sleep 45
+stamp "launching $PKG"
+timeout 60 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 40
 snap launch
 
 # whatever the first start asks: take the harmless answer, look again
