@@ -54,7 +54,7 @@
 		android:orientation="vertical"
 		app:topPanel="true" />
 
-	<FrameLayout
+	<net.osmand.plus.widgets.FrameLayoutEx
 		android:id="@+id/lanes_widget_special_position"
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
