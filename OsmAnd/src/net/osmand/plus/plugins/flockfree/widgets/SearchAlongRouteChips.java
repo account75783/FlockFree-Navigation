@@ -29,7 +29,7 @@ import java.util.List;
 
 /**
  * Manages the row of search-along-route chips (Gas, Food, Coffee, Parking, EV Charging)
- * shown above the {@link FlockFreeNavigationBar} during active navigation.
+ * shown above the bottom map buttons during route planning.
  *
  * <p>Each chip opens {@link FlockFreeNavigationAssistant#openAddStopSearch} with a
  * predefined query so users can quickly find POIs along their route and add them
@@ -191,14 +191,12 @@ public class SearchAlongRouteChips implements IRouteInformationListener {
 	}
 
 	/**
-	 * Chips are visible only during active navigation (following mode) with a
-	 * calculated route — same conditions as {@link FlockFreeNavigationBar}.
+	 * Chips are visible during route planning, the same rule as in
+	 * {@link MapActivity#updateFlockFreeHudControls(boolean)}. With a different rule here
+	 * the row flashes over the speedometer and the map buttons when navigation starts.
 	 */
 	private boolean shouldShowChips() {
-		return routingHelper.isFollowingMode()
-				&& routingHelper.isRouteCalculated()
-				&& routingHelper.getRoute() != null
-				&& routingHelper.getRoute().isCalculated();
+		return routingHelper.isRoutePlanningMode();
 	}
 
 	private void show() {

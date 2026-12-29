@@ -13,6 +13,8 @@ All notable changes to FlockFree Navigation are documented here.
 - **CYD reconnect:** FlockFree waits for a CYD it has used before and reconnects when it is switched on again, even hours later and with the phone asleep. Before, it gave up after one 15-second scan until the map was opened again. It also recovers when Bluetooth is switched off and on.
 - **CYD positions:** The last position is no longer sent again every 5 seconds for up to 2 minutes. The CYD counted it as a new fix, so detections could be logged at a place the phone had already left.
 - **CYD Wi-Fi detections:** Detections from CYD-Flock-You v1.4.0 to v1.5.1 are accepted again. That firmware leaves out a comma, and FlockFree dropped the whole message.
+- FlockFree's search button, layers button, camera count, stops row and faster-route prompt no longer cover other parts of the map screen, or get covered by them. They now take part in the layout that keeps the map buttons and widgets apart.
+- The stops row no longer flashes over the speedometer and the map buttons when navigation starts.
 
 ## [v1.9.5] - 2026-09-11
 

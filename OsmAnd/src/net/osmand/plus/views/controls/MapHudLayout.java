@@ -185,6 +185,14 @@ public class MapHudLayout extends FrameLayout {
 		addPosition(findViewById(R.id.recording_note_layout));
 		addPosition(findViewById(R.id.add_gpx_point_bottom_sheet));
 
+		// FlockFree's controls come after the panels, so they make room for them,
+		// and before the map buttons, which make room for FlockFree's controls.
+		addPosition(findViewById(R.id.flockfree_search_bar));
+		addPosition(findViewById(R.id.flockfree_layers_button));
+		addPosition(findViewById(R.id.flockfree_camera_widget));
+		addPosition(findViewById(R.id.flockfree_navigation_actions));
+		addPosition(findViewById(R.id.flockfree_faster_route_prompt));
+
 		if (speedometerWidget != null) {
 			addWidget(speedometerWidget);
 		}
@@ -433,6 +441,19 @@ public class MapHudLayout extends FrameLayout {
 			position.setMoveVertical();
 			position.setPositionVertical(POS_BOTTOM);
 			position.setPositionHorizontal(POS_LEFT);
+		} else if (id == R.id.flockfree_search_bar) {
+			position.setMoveVertical();
+			position.setPositionVertical(POS_TOP);
+			position.setPositionHorizontal(POS_LEFT);
+		} else if (id == R.id.flockfree_layers_button || id == R.id.flockfree_camera_widget) {
+			position.setMoveVertical();
+			position.setPositionVertical(POS_TOP);
+			position.setPositionHorizontal(POS_RIGHT);
+		} else if (id == R.id.flockfree_navigation_actions || id == R.id.flockfree_faster_route_prompt) {
+			position.setMoveVertical();
+			position.setMoveDescendantsVertical();
+			position.setPositionVertical(POS_BOTTOM);
+			position.setPositionHorizontal(POS_FULL_WIDTH);
 		}
 		return updateWidgetPosition(view, position);
 	}
@@ -448,9 +469,16 @@ public class MapHudLayout extends FrameLayout {
 		int height = (int) AndroidUtils.pxToDpF(getContext(), view.getHeight()) / 8;
 		position.setSize(width, height);
 
-		if (view instanceof VerticalWidgetPanel) {
-			if (shouldCenterVerticalPanels()) {
+		if (view instanceof VerticalWidgetPanel panel) {
+			if (shouldUseFlockFreeLandscapeTopPanel(panel)) {
+				// Only covers the left part of the screen, the space beside it is free.
+				position.setPositionHorizontal(POS_LEFT);
 				calcGridPositionFromPixel(view, position);
+			} else if (shouldCenterVerticalPanels()) {
+				calcGridPositionFromPixel(view, position);
+			} else {
+				position.setPositionHorizontal(POS_FULL_WIDTH);
+				position.setMarginX(0);
 			}
 			position.setMarginY(0);
 		} else if (view instanceof RulerWidget || id == R.id.measurement_buttons) {
@@ -477,8 +505,30 @@ public class MapHudLayout extends FrameLayout {
 			calcGridPositionFromPixel(view, position);
 			int marginY = getResources().getDimensionPixelSize(R.dimen.map_button_size);
 			position.setMarginY((int) AndroidUtils.pxToDpF(getContext(), marginY) / 8);
+		} else if (id == R.id.flockfree_search_bar) {
+			// Right of the compass. Cells that touch count as overlapping, so one cell of space.
+			position.setMargin(9, 1);
+		} else if (id == R.id.flockfree_layers_button) {
+			position.setMargin(1, 8);
+		} else if (id == R.id.flockfree_camera_widget) {
+			position.setMargin(1, 1);
+		} else if (id == R.id.flockfree_navigation_actions) {
+			position.setMargin(0, getBottomButtonsHeight() + 2); // above the menu and location buttons
+		} else if (id == R.id.flockfree_faster_route_prompt) {
+			position.setMargin(0, 1);
 		}
 		return position;
+	}
+
+	private int getBottomButtonsHeight() {
+		int height = 6; // cells of a button in its default size
+		for (MapButton button : mapButtons) {
+			ButtonPositionSize position = button.getVisibility() == VISIBLE ? button.getDefaultPositionSize() : null;
+			if (position != null && position.isBottom()) {
+				height = Math.max(height, position.getHeight());
+			}
+		}
+		return height;
 	}
 
 	@Nullable
@@ -614,12 +664,24 @@ public class MapHudLayout extends FrameLayout {
 	}
 
 	private boolean shouldIgnoreGravity(@NonNull ButtonPositionSize position) {
-		return CollectionUtils.equalsToAny(position.getId(), "lanes_widget_special_position", "layer_param_layout", "map_transparency_layout");
+		return isFlockFreeControl(position)
+				|| CollectionUtils.equalsToAny(position.getId(), "lanes_widget_special_position", "layer_param_layout", "map_transparency_layout");
 
 	}
 
 	private boolean shouldIgnoreHorizontalMargins(@NonNull ButtonPositionSize position) {
-		return CollectionUtils.equalsToAny(position.getId(), "lanes_widget_special_position", "layer_param_layout", "map_transparency_layout");
+		return isFlockFreeControl(position)
+				|| CollectionUtils.equalsToAny(position.getId(), "lanes_widget_special_position", "layer_param_layout", "map_transparency_layout")
+				// has its own side margins, see updateHorizontalMargins()
+				|| "top_widgets_panel".equals(position.getId()) && shouldUseFlockFreeLandscapeTopPanel(topWidgetsPanel);
+	}
+
+	/**
+	 * FlockFree's controls only move up and down, their place from the side is set in the layout.
+	 */
+	private boolean isFlockFreeControl(@NonNull ButtonPositionSize position) {
+		return CollectionUtils.equalsToAny(position.getId(), "flockfree_search_bar", "flockfree_layers_button",
+				"flockfree_camera_widget", "flockfree_navigation_actions", "flockfree_faster_route_prompt");
 	}
 
 	private boolean shouldIgnoreVerticalMargins(@NonNull ButtonPositionSize position) {
