@@ -4,6 +4,10 @@ All notable changes to FlockFree Navigation are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- FlockFree's search button, layers button, camera count, stops row and faster-route prompt no longer cover other parts of the map screen, or get covered by them. They now take part in the layout that keeps the map buttons and widgets apart.
+- The stops row no longer flashes over the speedometer and the map buttons when navigation starts.
+
 ## [v1.9.5] - 2026-09-11
 
 ### Changed
