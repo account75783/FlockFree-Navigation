@@ -20,11 +20,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: final, apk_run: "52561772246", steps: steps.sh, nav_turns: "0" }
-          - { name: final-extra, apk_run: "52561772246", steps: steps-extra.sh, nav_turns: "0" }
-          - { name: final-small, apk_run: "52561772246", steps: steps-small.sh, nav_turns: "0" }
-          - { name: final-highway, apk_run: "52561772246", steps: steps-highway.sh, nav_turns: "0" }
-          - { name: final-crash, apk_run: "52561772246", steps: steps-crash.sh, nav_turns: "15" }
+          - { name: sign-before, apk_run: "52543898209", steps: steps-sign.sh, nav_turns: "0" }
+          - { name: sign-after, apk_run: "52561772246", steps: steps-sign.sh, nav_turns: "0" }
     name: ${{ matrix.name }}
     steps:
       - name: Check out
