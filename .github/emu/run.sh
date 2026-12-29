@@ -105,6 +105,15 @@ tap_text() {
   echo "  tap '$*' at $xy"; timeout 30 adb shell input tap $xy; sleep "${TAP_WAIT:-3}"
 }
 tap() { timeout 30 adb shell input tap "$1" "$2"; sleep "${TAP_WAIT:-3}"; }
+# alive: says so (and starts the app again) if the app is no longer on screen
+alive() {
+  if timeout 20 adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus' | grep -q "$PKG"; then return 0; fi
+  stamp "*** THE APP IS NO LONGER ON SCREEN ($1)"
+  timeout 30 adb logcat -d -t 400 2>/dev/null | grep -E 'Fatal signal|Abort message|FATAL EXCEPTION|ANR in' | head -n 5
+  timeout 60 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  sleep 25
+  return 1
+}
 back() { timeout 30 adb shell input keyevent 4; sleep 2; }
 rotate() {
   timeout 30 adb shell settings put system accelerometer_rotation 0

@@ -1,4 +1,4 @@
-# What the emulator run does. Sourced by run.sh; uses snap, quick, tap_text, tap_id, tap, back, rotate, stamp.
+# What the emulator run does. Sourced by run.sh; uses snap, quick, tap_text, tap_id, tap, back, rotate, alive, stamp.
 
 timeout 30 adb root >/dev/null 2>&1; sleep 3; timeout 60 adb wait-for-device
 adb shell wm size 1080x2316
@@ -6,6 +6,7 @@ adb shell wm density 450
 # Washington DC: a small map with dense streets
 fix() { timeout 20 adb emu geo fix "$@" >/dev/null || true; }
 fix -77.0369 38.9072
+NAV="flockfree.api://navigate?start_lat=38.9072&start_lon=-77.0369&start_name=Start&dest_lat=38.9365&dest_lon=-77.0730&dest_name=Finish&profile=car&force=true&location_permission=true"
 
 stamp "launching $PKG"
 timeout 60 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
@@ -34,9 +35,6 @@ quick map-first
 tap_id map_my_location_button
 sleep 8
 quick map-portrait
-rotate 1
-quick map-landscape
-rotate 0
 
 stamp "route planning"
 timeout 60 adb shell "am start -a android.intent.action.VIEW -d 'google.navigation:q=38.9365,-77.0730' $PKG" | tail -n 1
@@ -44,43 +42,59 @@ sleep 25
 snap plan-first
 tap_text "Keep active" && sleep 6
 quick plan-portrait
-rotate 1
-quick plan-landscape
-rotate 0
-quick plan-portrait-again
+tap 78 198
+quick plan-collapsed
+tap 540 420
+quick plan-map-tapped
+back
+quick plan-after-back
+alive "after back in route planning"
 
 stamp "starting navigation"
-timeout 60 adb shell "am start -a android.intent.action.VIEW -d 'flockfree.api://navigate?start_lat=38.9072&start_lon=-77.0369&start_name=Start&dest_lat=38.9365&dest_lon=-77.0730&dest_name=Finish&profile=car&force=true&location_permission=true' $PKG" | tail -n 1
-for i in 1 2 3 4 5 6; do quick "nav-start-$i"; done
+timeout 60 adb shell "am start -a android.intent.action.VIEW -d '$NAV' $PKG" | tail -n 1
+sleep 14
 snap nav-first
 tap_text "Keep active" && sleep 6
 quick nav-portrait
-sleep 10
-quick nav-portrait-later
-rotate 1
-quick nav-landscape
-sleep 6
-quick nav-landscape-later
-rotate 0
-quick nav-portrait-again
+tap 540 1100
+quick nav-tapped
+tap_id button_tappable_area
+quick nav-menu
+back
+quick nav-after-menu
+alive "after the route menu in navigation"
 
 stamp "driving north on 16th Street, too fast"
 LAT=389072
-for i in $(seq 1 14); do
-  LAT=$((LAT + 3))
-  fix -77.0365 "$(echo "$LAT" | sed -E 's/^([0-9]{2})([0-9]{4})$/\1.\2/')" 30 9 62
-  sleep 1
-done
+drive() {
+  local i
+  for i in $(seq 1 "$1"); do
+    LAT=$((LAT + 3))
+    fix -77.0365 "$(echo "$LAT" | sed -E 's/^([0-9]{2})([0-9]{4})$/\1.\2/')" 30 9 62
+    sleep 1
+  done
+}
+drive 14
 quick nav-moving
-for i in $(seq 1 6); do
-  LAT=$((LAT + 3))
-  fix -77.0365 "$(echo "$LAT" | sed -E 's/^([0-9]{2})([0-9]{4})$/\1.\2/')" 30 9 62
-  sleep 1
-done
+drive 6
 quick nav-moving-2
+timeout 30 adb shell input swipe 540 900 540 900 900
+sleep 3
+quick nav-long-press
+back
+alive "after a long press in navigation"
+
+stamp "landscape"
 rotate 1
-quick nav-moving-landscape
+alive "after turning to landscape in navigation" || { timeout 60 adb shell "am start -a android.intent.action.VIEW -d '$NAV' $PKG" | tail -n 1; sleep 20; }
+quick nav-landscape
+sleep 6
+quick nav-landscape-later
+timeout 60 adb shell "am start -a android.intent.action.VIEW -d 'flockfree.api://stop_navigation' $PKG" | tail -n 1
+sleep 6
+quick map-landscape
+sleep 5
+quick map-landscape-later
 rotate 0
-tap 540 1100
-sleep 2
-quick nav-map-tapped
+alive "after turning back to portrait"
+quick map-portrait-again
