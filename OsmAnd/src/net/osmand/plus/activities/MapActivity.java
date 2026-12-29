@@ -1316,8 +1316,6 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 			AndroidUiHelper.updateVisibility(trafficLegend, false);
 		}
 		updateFlockFreeCameraWidget();
-		AndroidUiHelper.updateVisibility(findViewById(R.id.map_search_button), false);
-		AndroidUiHelper.updateVisibility(findViewById(R.id.map_layers_button), false);
 	}
 
 	public void showFlockFreeFasterRoutePrompt(int etaSavingsSeconds, @Nullable Runnable undoAction) {

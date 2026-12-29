@@ -53,6 +53,7 @@ public class ConfigureMapButton extends MapButton {
 
 	@Override
 	protected boolean shouldShow() {
-		return !routeDialogOpened && visibilityHelper.shouldShowTopButtons();
+		// FlockFree shows its own button for this, see flockfree_layers_button.
+		return false;
 	}
 }

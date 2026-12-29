@@ -15,6 +15,7 @@ All notable changes to FlockFree Navigation are documented here.
 - **CYD Wi-Fi detections:** Detections from CYD-Flock-You v1.4.0 to v1.5.1 are accepted again. That firmware leaves out a comma, and FlockFree dropped the whole message.
 - FlockFree's search button, layers button, camera count, stops row and faster-route prompt no longer cover other parts of the map screen, or get covered by them. They now take part in the layout that keeps the map buttons and widgets apart.
 - The stops row no longer flashes over the speedometer and the map buttons when navigation starts.
+- After turning the phone, OsmAnd's own search and map settings buttons no longer appear on top of FlockFree's.
 
 ## [v1.9.5] - 2026-09-11
 
