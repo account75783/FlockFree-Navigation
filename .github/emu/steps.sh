@@ -41,8 +41,9 @@ rotate 0
 stamp "route planning"
 timeout 60 adb shell "am start -a android.intent.action.VIEW -d 'google.navigation:q=38.9365,-77.0730' $PKG" | tail -n 1
 sleep 25
-snap plan-portrait
-tap_text "Keep active" && { sleep 4; snap plan-portrait-2; }
+snap plan-first
+tap_text "Keep active" && sleep 6
+quick plan-portrait
 rotate 1
 quick plan-landscape
 rotate 0
@@ -51,8 +52,9 @@ quick plan-portrait-again
 stamp "starting navigation"
 timeout 60 adb shell "am start -a android.intent.action.VIEW -d 'flockfree.api://navigate?start_lat=38.9072&start_lon=-77.0369&start_name=Start&dest_lat=38.9365&dest_lon=-77.0730&dest_name=Finish&profile=car&force=true&location_permission=true' $PKG" | tail -n 1
 for i in 1 2 3 4 5 6; do quick "nav-start-$i"; done
-snap nav-portrait
-tap_text "Keep active" && { sleep 4; snap nav-portrait-2; }
+snap nav-first
+tap_text "Keep active" && sleep 6
+quick nav-portrait
 sleep 10
 quick nav-portrait-later
 rotate 1

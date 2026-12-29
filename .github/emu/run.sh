@@ -39,6 +39,9 @@ adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 adb shell settings put system accelerometer_rotation 0
+# the launcher of the emulator is slow without a graphics card; its
+# "isn't responding" message would cover every screenshot
+adb shell settings put global hide_error_dialogs 1
 adb shell input keyevent 82 || true
 
 APK="$(find apk -name '*.apk' | head -n 1)"
@@ -59,8 +62,21 @@ dump() {
   timeout 40 adb shell dumpsys activity top > "$OUT/$1.vh.txt" 2>/dev/null || true
   timeout 20 adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -n 2 || true
 }
+# closes a system "isn't responding" message if one is up
+clear_anr() {
+  local i xy
+  for i in 1 2 3; do
+    timeout 20 adb shell dumpsys window 2>/dev/null | grep -q 'Application Not Responding' || return 0
+    timeout 25 adb shell uiautomator dump /sdcard/anr.xml >/dev/null 2>&1 || true
+    timeout 30 adb exec-out cat /sdcard/anr.xml > "$OUT/anr.xml" 2>/dev/null || true
+    xy="$(python3 "$HERE/ui.py" find "$OUT/anr.xml" "Wait" 2>/dev/null)" || xy="540 1316"
+    echo "  (closing a system 'not responding' message at $xy)"
+    timeout 30 adb shell input tap $xy; sleep 3
+  done
+}
 # snap NAME: numbered screenshot + what is on screen + overlapping elements
 snap() {
+  clear_anr
   N=$((N + 1)); local name; name="$(printf '%02d-%s' "$N" "$1")"
   shot "$name"; dump "$name"
   stamp "=== $name"
@@ -70,6 +86,7 @@ snap() {
 }
 # quick NAME: the same without the slow accessibility dump
 quick() {
+  clear_anr
   N=$((N + 1)); local name; name="$(printf '%02d-%s' "$N" "$1")"
   shot "$name"
   timeout 40 adb shell dumpsys activity top > "$OUT/$name.vh.txt" 2>/dev/null || true
