@@ -11,14 +11,6 @@ rotate 1; quick map-turned; sleep 6; quick map-turned-later
 rotate 0; quick map-turned-back
 alive "main map"
 
-stamp "main map with a map marker"
-api "flockfree.api://add_map_marker?lat=38.9150&lon=-77.0300&name=Marker"; sleep 5
-back; sleep 2; tap_id map_my_location_button; sleep 4
-alive "after adding a marker"
-quick marker
-rotate 1; quick marker-turned
-rotate 0; sleep 2
-
 stamp "adding a favorite"
 timeout 30 adb shell input swipe 540 1000 540 1000 900; sleep 4
 quick context-menu
@@ -33,18 +25,16 @@ snap plan-first
 tap_text "Keep active" && sleep 5
 quick plan
 tap 78 198; quick plan-collapsed
-tap 540 420; sleep 2; quick plan-map-only
-sleep 5; quick plan-map-only-later
-rotate 1; quick plan-turned; sleep 4; quick plan-turned-later
-rotate 0
+sleep 6; quick plan-collapsed-later
+rotate 1; quick plan-turned; sleep 5; quick plan-turned-later
+rotate 0; sleep 4; quick plan-turned-back
 
 navigation() {  # NAME: navigation in both directions
   api "$NAV"
   for i in 1 2 3 4 5 6; do quick "$1-start-$i"; done
   sleep 6
   quick "$1"
-  tap 540 1100; quick "$1-tapped"
-  sleep 4
+  sleep 2
   drive 14 62; quick "$1-moving"
   drive 4 62; quick "$1-moving-2"
   rotate 1; sleep 3; quick "$1-turned"
@@ -85,3 +75,19 @@ LAT=389072; fix -77.0369 38.9072
 alive "after changing the font size"
 navigation bigfont
 adb shell settings put system font_scale 1.0
+
+stamp "a map marker, by day"
+api "flockfree.api://stop_navigation"; sleep 4
+adb shell am force-stop "$PKG"; sleep 2
+setpref car string daynight_mode DAY; setpref default string daynight_mode DAY; setpref "" string daynight_mode DAY
+LAT=389072; fix -77.0369 38.9072
+launch; sleep 30
+api "flockfree.api://add_map_marker?lat=38.9150&lon=-77.0300&name=Marker"; sleep 6
+back; sleep 2; alive "after adding a marker"
+adb shell am force-stop "$PKG"; launch; sleep 25
+tap_id map_my_location_button; sleep 6
+quick marker
+rotate 1; sleep 2; quick marker-turned
+rotate 0; sleep 2
+api "$NAV"; sleep 22; quick marker-nav
+true

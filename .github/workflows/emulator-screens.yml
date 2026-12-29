@@ -20,7 +20,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: crash-new, apk_run: "52543898209", steps: steps-crash.sh, nav_turns: "15" }
           - { name: before, apk_run: "52543898209", steps: steps.sh, nav_turns: "0" }
     name: ${{ matrix.name }}
     steps:
