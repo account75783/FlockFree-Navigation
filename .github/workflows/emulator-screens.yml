@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: before, apk_run: "52543898209", steps: steps.sh, nav_turns: "0" }
+          - { name: after, apk_run: "52546972720", steps: steps.sh, nav_turns: "0" }
     name: ${{ matrix.name }}
     steps:
       - name: Check out
