@@ -2,6 +2,7 @@
 . "$HERE/common.sh"
 first_start
 launch; sleep 40
+for i in $(seq 1 40); do adb logcat -d 2>/dev/null | grep -q 'Replaced camera database' && break; sleep 5; done; stamp "camera list stored"
 api "$NAV"; sleep 20
 snap nav-first; tap_text "Keep active"; sleep 3
 drive 4 40

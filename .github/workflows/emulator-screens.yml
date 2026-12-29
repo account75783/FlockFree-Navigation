@@ -20,8 +20,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: sign-before, apk_run: "52543898209", steps: steps-sign.sh, nav_turns: "0" }
-          - { name: sign-after, apk_run: "52561772246", steps: steps-sign.sh, nav_turns: "0" }
+          - { name: sign-after-1, apk_run: "52561772246", steps: steps-sign.sh, nav_turns: "0" }
+          - { name: sign-after-2, apk_run: "52561772246", steps: steps-sign.sh, nav_turns: "0" }
+          - { name: sign-after-3, apk_run: "52561772246", steps: steps-sign.sh, nav_turns: "0" }
     name: ${{ matrix.name }}
     steps:
       - name: Check out
