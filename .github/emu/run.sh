@@ -51,9 +51,13 @@ echo "package: $PKG"
 N=0
 shot() { timeout 60 adb exec-out screencap -p > "$OUT/$1.png" || true; }
 dump() {
-  timeout 60 adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1 || true
-  timeout 90 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  # uiautomator needs an idle screen and the map never is; the view hierarchy
+  # of the top activity is always available
+  timeout 30 adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1 || true
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
   timeout 30 adb exec-out cat /sdcard/ui.xml > "$OUT/$1.xml" 2>/dev/null || true
+  timeout 40 adb shell dumpsys activity top > "$OUT/$1.vh.txt" 2>/dev/null || true
+  timeout 20 adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -n 2 || true
 }
 # snap NAME: numbered screenshot + what is on screen + overlapping elements
 snap() {
