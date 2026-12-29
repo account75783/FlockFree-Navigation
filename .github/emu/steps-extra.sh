@@ -20,14 +20,10 @@ api "$NAV"; sleep 22
 snap nav-first; tap_text "Keep active"; sleep 3
 drive 6 40; quick nav
 # only shown when the traffic server finds a faster route, so the debugger calls it
-adb forward tcp:8700 "jdwp:$(pid)" >/dev/null
 prompt() {
-  ( echo "stop in net.osmand.plus.activities.MapActivity.updateFlockFreeHudControls(boolean)"
-    for i in 1 2 3 4 5 6; do drive 1 40; done
-    echo "clear net.osmand.plus.activities.MapActivity.updateFlockFreeHudControls(boolean)"; sleep 1
-    echo "eval this.showFlockFreeFasterRoutePrompt(300, null)"; sleep 4
-    echo "cont"; sleep 2; echo "resume"; sleep 2; echo "resume"; sleep 1; echo "quit"; sleep 1 ) \
-    | timeout 60 jdb -connect com.sun.jdi.SocketAttach:hostname=localhost,port=8700 2>&1 | tail -n 9
+  adb forward tcp:8700 "jdwp:$(pid)" >/dev/null
+  timeout 150 python3 "$HERE/debugger.py" "net.osmand.plus.activities.MapActivity.updateFlockFreeHudControls(boolean)" \
+    'eval this.showFlockFreeFasterRoutePrompt(300, null)' | tail -n 6
 }
 prompt
 timeout 60 adb exec-out screencap -p > "$OUT/prompt-0.png"; drive 1 40
