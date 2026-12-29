@@ -10,10 +10,13 @@ SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
 TOOLS="$SDK/cmdline-tools/latest/bin"
 export PATH="$SDK/platform-tools:$SDK/emulator:$TOOLS:$PATH"
 
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 yes | sdkmanager --licenses >/dev/null 2>&1 || true
-sdkmanager "emulator" "platform-tools" "$IMG" >/dev/null
-echo no | avdmanager create avd -n shots -k "$IMG" -d pixel_7 --force >/dev/null
-{ echo "hw.ramSize=4096"; echo "disk.dataPartition.size=6G"; echo "hw.keyboard=yes"; } >> "$HOME/.android/avd/shots.avd/config.ini"
+sdkmanager "emulator" "platform-tools" "$IMG" 2>&1 | tail -n 4
+echo no | avdmanager create avd -n shots -k "$IMG" -d pixel_7 --force 2>&1 | tail -n 6
+ls -la "$ANDROID_AVD_HOME" || true
+{ echo "hw.ramSize=4096"; echo "disk.dataPartition.size=6G"; echo "hw.keyboard=yes"; } >> "$ANDROID_AVD_HOME/shots.avd/config.ini"
 
 stamp() { echo "[$(date -u +%H:%M:%S)] $*"; }
 ls -l /dev/kvm || true

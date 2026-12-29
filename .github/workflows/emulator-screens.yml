@@ -44,8 +44,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd out
-          rm -f emulator.log
+          mkdir -p out && cd out
+          date -u > run.txt
           git init -q
           git checkout -q -b ci-screens
           git add -A
