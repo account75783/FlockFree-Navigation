@@ -85,6 +85,7 @@ PARTS = [
     ('right widgets', 'map_right_widgets_panel', None),
     ('bottom widgets', 'map_bottom_widgets_panel', None),
     ('top bar', 'widget_top_bar', None),
+    ('marker bar', 'map_marker_row', None),
 ]
 BUTTON = re.compile(r'(MapButton|Map3DButton|ZoomInButton|ZoomOutButton|MyLocationButton|DrawerMenuButton|NavigationMenuButton|CompassButton|QuickActionButton|ConfigureMapButton|QuickSearchButton)$')
 
@@ -149,6 +150,16 @@ def main():
             if o:
                 bad += 1
                 print('OVERLAP  %s  x  %s : %d x %d px' % (a[0], b[0], o[0], o[1]))
+    # OsmAnd's row divider next to a floating card is a line across the open map
+    for n in walk(hud):
+        if n['id'] == 'bottom_divider' and n['shown'] and n['h'] > 0 and n['parent']:
+            p = n['parent']
+            while p is not None and p['id'] != 'top_widgets_panel':
+                p = p['parent']
+            if p is not None and any(k['id'] == 'widget_bg' and k['shown'] and k['w'] > 0 and k['w'] < n['w']
+                                     for k in walk(n['parent'])):
+                bad += 1
+                print('LINE     across the map at y=%d, %d px wide' % (n['y'], n['w']))
     # content cut off by its own box
     for name, n in ps:
         for k in walk(n):

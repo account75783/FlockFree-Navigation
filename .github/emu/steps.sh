@@ -1,100 +1,87 @@
-# What the emulator run does. Sourced by run.sh; uses snap, quick, tap_text, tap_id, tap, back, rotate, alive, stamp.
+# Pictures of every state of the map screen. Sourced by run.sh.
+. "$HERE/common.sh"
+first_start
+launch; sleep 40
 
-timeout 30 adb root >/dev/null 2>&1; sleep 3; timeout 60 adb wait-for-device
-adb shell wm size 1080x2316
-adb shell wm density 450
-# Washington DC: a small map with dense streets
-fix() { timeout 20 adb emu geo fix "$@" >/dev/null || true; }
-fix -77.0369 38.9072
-NAV="flockfree.api://navigate?start_lat=38.9072&start_lon=-77.0369&start_name=Start&dest_lat=38.9365&dest_lon=-77.0730&dest_name=Finish&profile=car&force=true&location_permission=true"
-
-stamp "launching $PKG"
-timeout 60 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-sleep 35
-# first start: "SKIP DOWNLOAD" at the bottom right
-tap 900 2182
-sleep 8
-
-# an offline map, put where the app keeps its maps
-stamp "fetching the map of Washington DC"
-curl -sSL -o dc.zip "https://download.osmand.net/download?standard=yes&file=Us_district-of-columbia_northamerica_2.obf.zip" && unzip -o -q dc.zip -d dcmap
-OBF="$(find dcmap -name '*.obf' | head -n 1)"
-DIR="/data/media/0/Android/data/$PKG/files"
-if [ -n "$OBF" ]; then
-  timeout 300 adb push "$OBF" "$DIR/Us_district-of-columbia_northamerica.obf" | tail -n 1
-  OWNER="$(adb shell stat -c %u:%g "$DIR" | tr -d '\r')"
-  adb shell chown "$OWNER" "$DIR/Us_district-of-columbia_northamerica.obf"
-  adb shell restorecon "$DIR/Us_district-of-columbia_northamerica.obf" >/dev/null 2>&1 || true
-fi
-
-stamp "restarting the app with the map"
-adb shell am force-stop "$PKG"
-timeout 60 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-sleep 40
+stamp "main map"
 quick map-first
-tap_id map_my_location_button
-sleep 8
-quick map-portrait
+tap_id map_my_location_button; sleep 8
+quick map
+rotate 1; quick map-turned; sleep 6; quick map-turned-later
+rotate 0; quick map-turned-back
+alive "main map"
+
+stamp "main map with a map marker"
+api "flockfree.api://add_map_marker?lat=38.9150&lon=-77.0300&name=Marker"; sleep 5
+back; sleep 2; tap_id map_my_location_button; sleep 4
+alive "after adding a marker"
+quick marker
+rotate 1; quick marker-turned
+rotate 0; sleep 2
+
+stamp "adding a favorite"
+timeout 30 adb shell input swipe 540 1000 540 1000 900; sleep 4
+quick context-menu
+tap 138 2030; sleep 7
+quick favorite-editor
+back; back; back; launch; sleep 6
+alive "after the favorite editor"
 
 stamp "route planning"
-timeout 60 adb shell "am start -a android.intent.action.VIEW -d 'google.navigation:q=38.9365,-77.0730' $PKG" | tail -n 1
-sleep 25
+api "google.navigation:q=38.9365,-77.0730"; sleep 25
 snap plan-first
-tap_text "Keep active" && sleep 6
-quick plan-portrait
-tap 78 198
-quick plan-collapsed
-tap 540 420
-quick plan-map-tapped
-back
-quick plan-after-back
-alive "after back in route planning"
-
-stamp "starting navigation"
-timeout 60 adb shell "am start -a android.intent.action.VIEW -d '$NAV' $PKG" | tail -n 1
-sleep 14
-snap nav-first
-tap_text "Keep active" && sleep 6
-quick nav-portrait
-tap 540 1100
-quick nav-tapped
-tap_id button_tappable_area
-quick nav-menu
-back
-quick nav-after-menu
-alive "after the route menu in navigation"
-
-stamp "driving north on 16th Street, too fast"
-LAT=389072
-drive() {
-  local i
-  for i in $(seq 1 "$1"); do
-    LAT=$((LAT + 3))
-    fix -77.0365 "$(echo "$LAT" | sed -E 's/^([0-9]{2})([0-9]{4})$/\1.\2/')" 30 9 62
-    sleep 1
-  done
-}
-drive 14
-quick nav-moving
-drive 6
-quick nav-moving-2
-timeout 30 adb shell input swipe 540 900 540 900 900
-sleep 3
-quick nav-long-press
-back
-alive "after a long press in navigation"
-
-stamp "landscape"
-rotate 1
-alive "after turning to landscape in navigation" || { timeout 60 adb shell "am start -a android.intent.action.VIEW -d '$NAV' $PKG" | tail -n 1; sleep 20; }
-quick nav-landscape
-sleep 6
-quick nav-landscape-later
-timeout 60 adb shell "am start -a android.intent.action.VIEW -d 'flockfree.api://stop_navigation' $PKG" | tail -n 1
-sleep 6
-quick map-landscape
-sleep 5
-quick map-landscape-later
+tap_text "Keep active" && sleep 5
+quick plan
+tap 78 198; quick plan-collapsed
+tap 540 420; sleep 2; quick plan-map-only
+sleep 5; quick plan-map-only-later
+rotate 1; quick plan-turned; sleep 4; quick plan-turned-later
 rotate 0
-alive "after turning back to portrait"
-quick map-portrait-again
+
+navigation() {  # NAME: navigation in both directions
+  api "$NAV"
+  for i in 1 2 3 4 5 6; do quick "$1-start-$i"; done
+  sleep 6
+  quick "$1"
+  tap 540 1100; quick "$1-tapped"
+  sleep 4
+  drive 14 62; quick "$1-moving"
+  drive 4 62; quick "$1-moving-2"
+  rotate 1; sleep 3; quick "$1-turned"
+  drive 6 62; quick "$1-turned-moving"
+  drive 4 62; quick "$1-turned-moving-2"
+  rotate 0; sleep 3; quick "$1-turned-back"
+  alive "$1"
+}
+stamp "navigation by day"
+navigation nav
+
+stamp "the faster-route prompt"
+# only shown when the traffic server finds a faster route, so the debugger calls it
+cat > prompt.jdb <<'J'
+stop in net.osmand.plus.activities.MapActivity.updateFlockFreeHudControls(boolean)
+J
+adb forward tcp:8700 "jdwp:$(pid)" >/dev/null
+( cat prompt.jdb; for i in 1 2 3 4 5 6 7 8; do fix -77.0365 38.9200 30 9 40; sleep 1; done
+  echo "eval this.showFlockFreeFasterRoutePrompt(300, null)"; sleep 5
+  echo "clear net.osmand.plus.activities.MapActivity.updateFlockFreeHudControls(boolean)"; sleep 1
+  echo "cont"; sleep 2; echo "quit" ) | timeout 60 jdb -connect com.sun.jdi.SocketAttach:hostname=localhost,port=8700 2>&1 | tail -n 12
+drive 2 40; quick prompt
+drive 2 40; quick prompt-later
+
+stamp "navigation at night"
+api "flockfree.api://stop_navigation"; sleep 5
+adb shell am force-stop "$PKG"; sleep 2
+setpref car string daynight_mode NIGHT; setpref default string daynight_mode NIGHT; setpref "" string daynight_mode NIGHT
+LAT=389072; fix -77.0369 38.9072
+launch; sleep 30
+quick night-map
+navigation night
+
+stamp "navigation with a larger font"
+api "flockfree.api://stop_navigation"; sleep 4
+adb shell settings put system font_scale 1.3; sleep 8
+LAT=389072; fix -77.0369 38.9072
+alive "after changing the font size"
+navigation bigfont
+adb shell settings put system font_scale 1.0

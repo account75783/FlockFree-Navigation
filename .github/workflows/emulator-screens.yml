@@ -1,8 +1,8 @@
 name: Emulator screenshots
 
-# Runs the debug APK of an earlier build in an Android emulator and pushes
-# the screenshots to the branch "ci-screens". Used to look for drawing
-# errors without a phone. Not part of the app.
+# Tries debug APKs of earlier builds in an Android emulator and pushes the
+# pictures and logs to the branch "ci-screens". Used to look for drawing
+# errors and crashes without a phone. Not part of the app.
 on:
   workflow_dispatch:
   push:
@@ -12,24 +12,26 @@ permissions:
   contents: write
   actions: read
 
-env:
-  # the build whose APK is tried, and what is done with it
-  APK_RUN: "51744956911"
-  STEPS: "steps-crash.sh"
-
 jobs:
   screens:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: crash-new, apk_run: "52543898209", steps: steps-crash.sh, nav_turns: "15" }
+          - { name: before, apk_run: "52543898209", steps: steps.sh, nav_turns: "0" }
+    name: ${{ matrix.name }}
     steps:
       - name: Check out
         uses: actions/checkout@v7
 
-      - name: Get the APK of build ${{ env.APK_RUN }}
+      - name: Get the APK of build ${{ matrix.apk_run }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download "$APK_RUN" -n debug-apk -D apk -R "$GITHUB_REPOSITORY"
+          gh run download "${{ matrix.apk_run }}" -n debug-apk -D apk -R "$GITHUB_REPOSITORY"
           find apk -name '*.apk' -exec ls -l {} \;
 
       - name: Enable KVM
@@ -39,18 +41,34 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Run the app in the emulator
+        env:
+          STEPS: ${{ matrix.steps }}
+          NAV_TURNS: ${{ matrix.nav_turns }}
         run: bash .github/emu/run.sh
 
-      - name: Push the screenshots to the branch ci-screens
+      - name: Keep the pictures and logs
         if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: out-${{ matrix.name }}
+          path: out
+          retention-days: 14
+
+  collect:
+    needs: screens
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Push everything to the branch ci-screens
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p out && cd out
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -D all || true
+          mkdir -p all && cd all
           date -u > run.txt
           git init -q
           git checkout -q -b ci-screens
           git add -A
           git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" \
-            commit -q -m "Emulator screenshots of run $GITHUB_RUN_ID ($GITHUB_SHA)"
+            commit -q -m "Emulator pictures of run $GITHUB_RUN_ID ($GITHUB_SHA)"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-screens
