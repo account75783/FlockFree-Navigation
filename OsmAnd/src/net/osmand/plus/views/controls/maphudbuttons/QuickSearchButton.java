@@ -43,6 +43,7 @@ public class QuickSearchButton extends MapButton {
 
 	@Override
 	protected boolean shouldShow() {
-		return !routeDialogOpened && visibilityHelper.shouldShowTopButtons();
+		// FlockFree shows its own search button in this place, see flockfree_search_bar.
+		return false;
 	}
 }
