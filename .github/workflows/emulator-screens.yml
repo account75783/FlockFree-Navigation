@@ -13,7 +13,9 @@ permissions:
   actions: read
 
 env:
+  # the build whose APK is tried, and what is done with it
   APK_RUN: "51744956911"
+  STEPS: "steps-crash.sh"
 
 jobs:
   screens:

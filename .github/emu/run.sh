@@ -124,7 +124,7 @@ rotate() {
 }
 
 set +e
-. "$HERE/steps.sh"
+. "$HERE/${STEPS:-steps.sh}"
 set -e
 
 timeout 60 adb logcat -d -t 6000 > "$OUT/logcat.txt" 2>/dev/null || true
