@@ -499,6 +499,9 @@ public class MapHudLayout extends FrameLayout {
 			position.setMarginY((int) AndroidUtils.pxToDpF(getContext(), margin) / 8);
 		} else if (id == R.id.lanes_widget_special_position) {
 			calcGridPositionFromPixel(view, position);
+			// The line above takes the nearer edge. Once the lanes stand in the lower half of the
+			// screen, that is the bottom, and they would jump between there and the top.
+			position.setPositionVertical(POS_TOP);
 			position.setMarginY(0);
 		} else if (id == R.id.layer_param_layout || id == R.id.map_transparency_layout) {
 			calcGridPositionFromPixel(view, position);
