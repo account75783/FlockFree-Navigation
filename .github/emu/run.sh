@@ -64,9 +64,23 @@ snap() {
   N=$((N + 1)); local name; name="$(printf '%02d-%s' "$N" "$1")"
   shot "$name"; dump "$name"
   stamp "=== $name"
-  python3 "$HERE/ui.py" texts "$OUT/$name.xml" | tee "$OUT/$name.txt"
-  python3 "$HERE/ui.py" overlaps "$OUT/$name.xml" | tee -a "$OUT/$name.txt"
-  LAST="$OUT/$name.xml"
+  python3 "$HERE/ui.py" texts "$OUT/$name.xml" 2>/dev/null | tee "$OUT/$name.txt"
+  python3 "$HERE/vh.py" "$OUT/$name.vh.txt" --list | tee -a "$OUT/$name.txt"
+  LAST="$OUT/$name.xml"; LASTVH="$OUT/$name.vh.txt"
+}
+# quick NAME: the same without the slow accessibility dump
+quick() {
+  N=$((N + 1)); local name; name="$(printf '%02d-%s' "$N" "$1")"
+  shot "$name"
+  timeout 40 adb shell dumpsys activity top > "$OUT/$name.vh.txt" 2>/dev/null || true
+  stamp "=== $name"
+  python3 "$HERE/vh.py" "$OUT/$name.vh.txt" --list | tee "$OUT/$name.txt"
+  LASTVH="$OUT/$name.vh.txt"
+}
+# tap_id ID: taps the middle of the view with this id, from the last dump
+tap_id() {
+  local xy; xy="$(python3 "$HERE/vh.py" "$LASTVH" --center "$1")" || { echo "  (not shown: $1)"; return 1; }
+  echo "  tap $1 at $xy"; timeout 30 adb shell input tap $xy; sleep "${TAP_WAIT:-3}"
 }
 # tap_text TEXT...: taps the first element on the last dump that matches
 tap_text() {
@@ -75,7 +89,13 @@ tap_text() {
 }
 tap() { timeout 30 adb shell input tap "$1" "$2"; sleep "${TAP_WAIT:-3}"; }
 back() { timeout 30 adb shell input keyevent 4; sleep 2; }
-rotate() { timeout 30 adb shell settings put system user_rotation "$1"; sleep 4; }
+rotate() {
+  timeout 30 adb shell settings put system accelerometer_rotation 0
+  timeout 30 adb shell settings put system user_rotation "$1"
+  timeout 30 adb shell wm user-rotation lock "$1" >/dev/null 2>&1 || true
+  sleep 5
+  timeout 20 adb shell dumpsys window displays | grep -oE 'mCurrentRotation=[A-Z_0-9]+|cur=[0-9]+x[0-9]+' | sort -u | tr '\n' ' '; echo
+}
 
 set +e
 . "$HERE/steps.sh"
