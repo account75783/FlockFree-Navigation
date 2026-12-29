@@ -1,0 +1,54 @@
+name: Emulator screenshots
+
+# Runs the debug APK of an earlier build in an Android emulator and pushes
+# the screenshots to the branch "ci-screens". Used to look for drawing
+# errors without a phone. Not part of the app.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci/emulator-screens]
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  APK_RUN: "51744956911"
+
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Get the APK of build ${{ env.APK_RUN }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$APK_RUN" -n debug-apk -D apk -R "$GITHUB_REPOSITORY"
+          find apk -name '*.apk' -exec ls -l {} \;
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the app in the emulator
+        run: bash .github/emu/run.sh
+
+      - name: Push the screenshots to the branch ci-screens
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          rm -f emulator.log
+          git init -q
+          git checkout -q -b ci-screens
+          git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" \
+            commit -q -m "Emulator screenshots of run $GITHUB_RUN_ID ($GITHUB_SHA)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-screens
