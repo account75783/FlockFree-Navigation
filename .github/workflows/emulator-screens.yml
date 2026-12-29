@@ -20,10 +20,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: hang-before-1, apk_run: "52543898209", steps: steps-hang.sh, nav_turns: "0" }
-          - { name: hang-before-2, apk_run: "52543898209", steps: steps-hang.sh, nav_turns: "0" }
-          - { name: hang-after-1, apk_run: "52561772246", steps: steps-hang.sh, nav_turns: "0" }
-          - { name: hang-after-2, apk_run: "52561772246", steps: steps-hang.sh, nav_turns: "0" }
+          - { name: freeze-old-1, apk_run: "52543898209", steps: steps-freeze.sh, nav_turns: "0" }
+          - { name: freeze-old-2, apk_run: "52543898209", steps: steps-freeze.sh, nav_turns: "0" }
+          - { name: freeze-old-3, apk_run: "52543898209", steps: steps-freeze.sh, nav_turns: "0" }
+          - { name: freeze-new-1, apk_run: "52572089375", steps: steps-freeze.sh, nav_turns: "0" }
+          - { name: freeze-new-2, apk_run: "52572089375", steps: steps-freeze.sh, nav_turns: "0" }
+          - { name: freeze-new-3, apk_run: "52572089375", steps: steps-freeze.sh, nav_turns: "0" }
     name: ${{ matrix.name }}
     steps:
       - name: Check out
