@@ -129,8 +129,22 @@ public class VerticalWidgetPanel extends LinearLayoutEx implements WidgetsContai
 		boolean isTransparentWidgets = app.getSettings().getTransparentMapThemePreference(layoutMode).get();
 		setClipToPadding(false);
 		setOutlineProvider(ViewOutlineProvider.BOUNDS);
-		boolean flockFreeLandscapePanel = isFlockFreeLandscapePanel();
-		ViewCompat.setElevation(this, isAnyRowVisible() && !isTransparentWidgets && !flockFreeLandscapePanel ? 5f : 0);
+		boolean floatingParts = isFlockFreeLandscapePanel() || hasTurnCards();
+		ViewCompat.setElevation(this, isAnyRowVisible() && !isTransparentWidgets && !floatingParts ? 5f : 0);
+	}
+
+	/**
+	 * The turn cards float on the map, a shadow of the whole panel would be a box around them.
+	 */
+	private boolean hasTurnCards() {
+		for (Row row : visibleRows) {
+			for (MapWidgetInfo widgetInfo : row.enabledMapWidgets) {
+				if (widgetInfo.widget instanceof NextTurnBaseWidget) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private void updateVisibility() {

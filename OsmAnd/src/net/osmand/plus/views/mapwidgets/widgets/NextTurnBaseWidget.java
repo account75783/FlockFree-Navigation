@@ -502,6 +502,7 @@ public class NextTurnBaseWidget extends TextInfoWidget implements IComplexWidget
 		boolean updatedVisibility = super.updateVisibility(visible);
 		if (verticalWidget && updatedVisibility) {
 			app.getOsmandMap().getMapLayers().getMapInfoLayer().updateRow(this);
+			mapActivity.updateStatusBarColor();
 		}
 		return updatedVisibility;
 	}
