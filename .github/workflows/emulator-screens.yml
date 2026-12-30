@@ -20,8 +20,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: live-before, apk_run: "52678348014", steps: steps-live.sh, nav_turns: "0", engine: "" }
-          - { name: live-after, apk_run: "52692018716", steps: steps-live.sh, nav_turns: "0", engine: "" }
+          - { name: live2-before-a, apk_run: "52678348014", steps: steps-live2.sh, nav_turns: "0", engine: "" }
+          - { name: live2-before-b, apk_run: "52678348014", steps: steps-live2.sh, nav_turns: "0", engine: "" }
+          - { name: live2-after-a, apk_run: "52692018716", steps: steps-live2.sh, nav_turns: "0", engine: "" }
+          - { name: live2-after-b, apk_run: "52692018716", steps: steps-live2.sh, nav_turns: "0", engine: "" }
+          - { name: live2-after-c, apk_run: "52692018716", steps: steps-live2.sh, nav_turns: "0", engine: "" }
     name: ${{ matrix.name }}
     steps:
       - name: Check out
