@@ -21,6 +21,7 @@ All notable changes to FlockFree Navigation are documented here.
 - No more thin line across the map under the turn cards and, with the phone sideways, under the street name.
 - White text on white: the exit number in the second turn card is readable by day, and at night the camera count and, with the phone sideways, the street name.
 - With the phone sideways, warning signs no longer cover the edge of the turn cards and the marker bar.
+- With the phone sideways, the marker bar no longer pushes the search button onto the warning sign.
 - With the phone sideways, long street names are no longer cut off at their end.
 - With the phone sideways, the lanes no longer jump onto the turn cards.
 - After turning the phone during navigation, the status bar no longer turns into a solid strip, and there is no pale box around the turn cards.
