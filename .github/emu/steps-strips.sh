@@ -29,6 +29,10 @@ api "$NAV"; sleep 20; drive 5 50; quick marker-nav
 rotate 1; sleep 3; drive 3 50; quick marker-nav-turned
 rotate 0; sleep 3; drive 3 50; quick marker-nav-turned-back
 api "flockfree.api://stop_navigation"; sleep 6; quick marker-stopped
+rotate 1; sleep 4; drive 4 30; quick marker-map-turned; drive 6 30; quick marker-map-turned-2
+api "$NAV"; sleep 20; drive 3 50; quick marker-nav-sideways
+api "flockfree.api://stop_navigation"; sleep 6; drive 3 30; quick marker-stopped-sideways
+rotate 0; sleep 4
 alive marker && echo "RESULT   marker: ok" || echo "RESULT   marker: THE APP LEFT THE SCREEN"
 
 stamp "3. the map changes to night and back while navigating"

@@ -127,7 +127,12 @@ set +e
 . "$HERE/${STEPS:-steps.sh}"
 set -e
 
-timeout 60 adb logcat -d -t 6000 > "$OUT/logcat.txt" 2>/dev/null || true
+timeout 120 adb logcat -d > "$OUT/logcat-all.txt" 2>/dev/null || true
+grep -E "AndroidRuntime|has died|ANR in|Killing [0-9]+:$PKG|lowmemorykiller|Out of memory|Fatal signal|am_crash" "$OUT/logcat-all.txt" | grep -v "uiautomator\|boot image\|lock profiling\|RuntimeInit\|Shutting down VM" > "$OUT/deaths.txt" || true
+tail -n 6000 "$OUT/logcat-all.txt" > "$OUT/logcat.txt"; rm -f "$OUT/logcat-all.txt"
+echo "--- the app's own crash record"; timeout 30 adb shell "tail -n 150 /data/media/0/Android/data/$PKG/files/exception.log" 2>/dev/null | tee "$OUT/exception.txt" | cut -c1-220
+echo "--- crash buffer"; timeout 30 adb logcat -d -b crash 2>/dev/null | cut -c1-220 | head -n 120
+echo "--- deaths"; grep -E "$PKG|flockfree|lowmemory|Out of memory|FATAL|Exception" "$OUT/deaths.txt" | cut -c1-220 | tail -n 40
 grep -nE 'FATAL EXCEPTION|AndroidRuntime|ANR in' "$OUT/logcat.txt" | head -n 20 || true
 adb emu kill >/dev/null 2>&1 || true
 ls -la "$OUT" | head -n 80

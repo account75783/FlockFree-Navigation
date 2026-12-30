@@ -1,6 +1,7 @@
 # Shared by the step files: the same start for every run.
 timeout 30 adb root >/dev/null 2>&1; sleep 3; timeout 60 adb wait-for-device
 adb shell wm size 1080x2316
+adb logcat -G 16M 2>/dev/null || true
 adb shell wm density 450
 fix() { timeout 20 adb emu geo fix "$@" >/dev/null || true; }
 NAV="flockfree.api://navigate?start_lat=38.9072&start_lon=-77.0369&start_name=Start&dest_lat=38.9365&dest_lon=-77.0730&dest_name=Finish&profile=car&force=true&location_permission=true"
