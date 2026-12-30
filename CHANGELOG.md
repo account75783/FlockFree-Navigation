@@ -9,6 +9,7 @@ All notable changes to FlockFree Navigation are documented here.
 
 ### Fixed
 - **Crash with favorites and when turning the phone:** Opening the screen to add or edit a favorite closed the app, and so did turning the phone at times, mostly during navigation. Every build took the newest version of OsmAnd's old map renderer, which no longer fits FlockFree's code. It is now built from OsmAnd 5.4, like the map engine.
+- **Crash at every start with "Version 1" map rendering:** With the map rendering engine set to "Version 1", FlockFree closed at every start, and only clearing its data brought it back.
 - **CYD GPS in the background:** FlockFree now keeps sending GPS to the CYD when the map is closed or the screen is off. Before, GPS stopped with the map screen unless you were navigating or recording a track.
 - **CYD after Android closes FlockFree:** When Android closes FlockFree to free memory, the CYD link and its GPS come back by themselves if battery optimization is switched off for FlockFree and location is set to "Allow all the time". FlockFree asks for both when the CYD is switched on, one request at a time. If Android does not let the link start again, a notification says so, and opening FlockFree brings it back.
 - **CYD reconnect:** FlockFree waits for a CYD it has used before and reconnects when it is switched on again, even hours later and with the phone asleep. Before, it gave up after one 15-second scan until the map was opened again. It also recovers when Bluetooth is switched off and on.

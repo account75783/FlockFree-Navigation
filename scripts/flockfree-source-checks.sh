@@ -437,6 +437,8 @@ for stale_overlay_token in [
 ]:
     if stale_overlay_token in map_layers_view or stale_overlay_token in flockfree_layer:
         raise SystemExit("stale camera overlay frame bridge remains: " + stale_overlay_token)
+if "private final SWIGTYPE_p_void nativeConeIconKey" in flockfree_layer:
+    raise SystemExit("camera layer calls the OpenGL engine when it is created, which crashes app start with the legacy renderer")
 if "CAMERA_QUERY_CACHE_TTL_MS" in flockfree_layer:
     raise SystemExit("camera layer still expires unchanged spatial queries on a timer")
 if "cachedCameraQueryZoom =" in flockfree_layer:

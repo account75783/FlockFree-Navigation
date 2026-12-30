@@ -104,7 +104,6 @@ public class FlockFreeLayer extends OsmandMapLayer implements ContextMenuLayer.I
     // Cache key: ((long)zoomGroup << 32) | (color & 0xFFFFFFFFL) — so bitmaps vary by both color and zoom level
     private final Map<Long, SingleSkImage> nativePinImages = new HashMap<>();
     private final Map<Long, SingleSkImage> nativeConeImages = new HashMap<>();
-    private final SWIGTYPE_p_void nativeConeIconKey = SwigUtilities.getOnSurfaceIconKey(1);
 
     private List<CameraData.CameraPoint> visibleCameras = new ArrayList<>();
     private List<CydDetectionCandidate> visibleDetections = new ArrayList<>();
@@ -641,6 +640,9 @@ public class FlockFreeLayer extends OsmandMapLayer implements ContextMenuLayer.I
         // Build the new markers collection BEFORE removing the old one from the renderer.
         // This ensures there is never a frame where no markers exist, preventing flicker.
         MapMarkersCollection newCollection = new MapMarkersCollection();
+        // Not a field: this call needs the OpenGL engine's library, and the layer is also
+        // created when that library is not loaded ("Version 1" of the map rendering engine).
+        SWIGTYPE_p_void nativeConeIconKey = SwigUtilities.getOnSurfaceIconKey(1);
         TextRasterizer.Style captionStyle = zoomGroup >= 15
                 ? MapTextLayer.getTextStyle(getContext(), nightMode, getTextScale(), view.getDensity())
                 : null;
