@@ -8,7 +8,7 @@ All notable changes to FlockFree Navigation are documented here.
 - FlockFree's search button, layers button, camera count, stops row and faster-route prompt no longer cover other parts of the map screen, or get covered by them. They now take part in the layout that keeps the map buttons and widgets apart.
 - The stops row no longer flashes over the speedometer and the map buttons when navigation starts.
 - After turning the phone, OsmAnd's own search and map settings buttons no longer appear on top of FlockFree's.
-- No more thin line across the map under the turn cards.
+- No more thin line across the map under the turn cards and, with the phone sideways, under the street name.
 - White text on white: the exit number in the second turn card is readable by day, and at night the camera count and, with the phone sideways, the street name.
 - With the phone sideways, warning signs no longer cover the edge of the turn cards and the marker bar.
 - With the phone sideways, long street names are no longer cut off at their end.
