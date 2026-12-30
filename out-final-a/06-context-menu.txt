@@ -1,0 +1,5 @@
+map area 0,131 1080x2117
+  search button           191, 164 -  326, 299  (135x135)
+  layers button           911, 322 - 1046, 457  (135x135)
+  map_compass_button       33, 164 -  167, 298  (134x134)
+06-context-menu.vh.txt: 0 finding(s), 3 parts

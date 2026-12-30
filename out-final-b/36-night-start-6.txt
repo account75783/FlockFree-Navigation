@@ -1,0 +1,15 @@
+map area 0,131 1080x2117
+  camera count            719, 524 - 1041, 637  (322x113)
+  top card 1               39, 170 - 1041, 373  (1002x203)
+  top card 2               39, 373 -  881, 486  (842x113)
+  speedometer              47,1742 -  204,1899  (157x157)
+  trip bar                  0,2068 - 1080,2248  (1080x180)
+  bottom widgets            0,1938 - 1080,2248  (1080x310)
+  map_compass_button       33, 524 -  167, 658  (134x134)
+  map_zoom_out_button     902,1777 - 1047,1922  (145x145)
+  map_zoom_in_button      902,1620 - 1047,1765  (145x145)
+  flockfree_report_fab    902,1462 - 1047,1607  (145x145)
+  map_3d_button           744,1777 -  889,1922  (145x145)
+OVERLAP  trip bar  x  bottom widgets : 1080 x 180 px
+CUT      trip bar: its content LinearLayout is 23 px taller than the box
+36-night-start-6.vh.txt: 2 finding(s), 11 parts

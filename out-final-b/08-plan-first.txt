@@ -1,0 +1,14 @@
+  View                   touch_outside                      "Close the dialog" [0,0][1080,592] click
+  FrameLayout            content_container                  "" [0,592][1080,2316] click
+  TextView               title                              "Speed camera POI’s" [290,1115][790,1191]
+  TextView               description                        "In some countries or regions, the use of speed camera warnin" [45,1236][1035,2034]
+  LinearLayout           button_wrapper                     "" [45,2096][517,2231] click
+  TextView               button_text                        "Uninstall" [170,2113][392,2214]
+  LinearLayout           button_wrapper                     "" [562,2096][1035,2231] click
+  TextView               button_text                        "Keep active" [663,2113][934,2214]
+map area 0,131 1080x2117
+  speedometer              47,1697 -  204,1854  (157x157)
+  stops row                 0,1899 - 1080,2057  (1080x158)
+  map_menu_button          33,2070 -  178,2215  (145x145)
+  map_route_info_button   191,2070 -  336,2215  (145x145)
+08-plan-first.vh.txt: 0 finding(s), 4 parts

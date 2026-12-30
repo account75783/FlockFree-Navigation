@@ -1,0 +1,14 @@
+map area 131,79 2185x933
+  camera count           1955, 202 - 2277, 315  (322x113)
+  top card 1              469, 102 - 1209, 282  (740x180)
+  top card 2              485, 282 -  978, 395  (493x113)
+  lanes                  1129, 427 - 1318, 628  (189x201)
+  right widgets          2030,  79 - 2316, 179  (286x100)
+  speedometer             178, 641 -  335, 798  (157x157)
+  bottom widgets          568, 911 - 1879,1012  (1311x101)
+  map_compass_button      164, 112 -  298, 246  (134x134)
+  map_zoom_out_button    2138, 834 - 2283, 979  (145x145)
+  map_zoom_in_button     2138, 676 - 2283, 821  (145x145)
+  flockfree_report_fab   2138, 519 - 2283, 664  (145x145)
+  map_3d_button          1980, 676 - 2125, 821  (145x145)
+41-night-turned-moving.vh.txt: 0 finding(s), 12 parts

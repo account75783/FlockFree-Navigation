@@ -1,0 +1,12 @@
+map area 0,131 1080x2117
+  speedometer              47,1495 -  204,1652  (157x157)
+  stops row                 0,1854 - 1080,2012  (1080x158)
+  bottom widgets            0,2042 - 1080,2248  (1080x206)
+  map_compass_button       33, 164 -  167, 298  (134x134)
+  map_zoom_out_button     902,1687 - 1047,1832  (145x145)
+  map_zoom_in_button      902,1530 - 1047,1675  (145x145)
+  map_my_location_button  744,1687 -  889,1832  (145x145)
+  map_menu_button          33,1687 -  178,1832  (145x145)
+  map_route_info_button   191,1687 -  336,1832  (145x145)
+  map_3d_button           744,1530 -  889,1675  (145x145)
+10-plan-collapsed.vh.txt: 0 finding(s), 10 parts

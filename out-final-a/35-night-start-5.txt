@@ -1,0 +1,7 @@
+map area 0,131 1080x2117
+  speedometer              47,1877 -  204,2034  (157x157)
+  map_compass_button       33, 164 -  167, 298  (134x134)
+  map_zoom_out_button     902,2070 - 1047,2215  (145x145)
+  map_zoom_in_button      902,1912 - 1047,2057  (145x145)
+  map_3d_button           744,1912 -  889,2057  (145x145)
+35-night-start-5.vh.txt: 0 finding(s), 5 parts

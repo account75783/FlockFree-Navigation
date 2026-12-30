@@ -1,0 +1,8 @@
+map area 0,131 1080x2117
+  speedometer              47,1877 -  204,2034  (157x157)
+  bottom widgets            0,2144 - 1080,2248  (1080x104)
+  map_compass_button       33, 164 -  167, 298  (134x134)
+  map_zoom_out_button     902,1980 - 1047,2125  (145x145)
+  map_zoom_in_button      902,1822 - 1047,1967  (145x145)
+  map_3d_button           744,1912 -  889,2057  (145x145)
+46-bigfont-start-3.vh.txt: 0 finding(s), 6 parts

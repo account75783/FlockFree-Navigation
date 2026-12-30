@@ -1,0 +1,13 @@
+map area 131,79 2185x933
+  search button           322, 112 -  457, 247  (135x135)
+  layers button          2147, 270 - 2282, 405  (135x135)
+  marker bar              496,  79 - 1282, 237  (786x158)
+  speedometer             178, 641 -  335, 798  (157x157)
+  map_compass_button      164, 112 -  298, 246  (134x134)
+  map_zoom_out_button    2138, 834 - 2283, 979  (145x145)
+  map_zoom_in_button     2138, 676 - 2283, 821  (145x145)
+  map_my_location_button 1980, 834 - 2125, 979  (145x145)
+  map_menu_button         164, 834 -  309, 979  (145x145)
+  map_route_info_button   322, 834 -  467, 979  (145x145)
+  map_3d_button          1980, 676 - 2125, 821  (145x145)
+58-marker-turned.vh.txt: 0 finding(s), 11 parts

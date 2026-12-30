@@ -1,0 +1,16 @@
+map area 0,131 1080x2117
+  top card 1               39, 170 - 1041, 373  (1002x203)
+  top card 2               39, 373 -  476, 486  (437x113)
+  right widgets           794, 524 - 1080, 624  (286x100)
+  speedometer              47,1832 -  204,1989  (157x157)
+  trip bar                  0,2068 - 1080,2248  (1080x180)
+  bottom widgets            0,2042 - 1080,2248  (1080x206)
+  map_compass_button       33, 524 -  167, 658  (134x134)
+  map_zoom_out_button     902,1867 - 1047,2012  (145x145)
+  map_zoom_in_button      902,1710 - 1047,1855  (145x145)
+  flockfree_report_fab    902,1552 - 1047,1697  (145x145)
+  map_my_location_button  744,1867 -  889,2012  (145x145)
+  map_3d_button           744,1710 -  889,1855  (145x145)
+OVERLAP  trip bar  x  bottom widgets : 1080 x 180 px
+CUT      trip bar: its content LinearLayout is 23 px taller than the box
+22-nav-moving.vh.txt: 2 finding(s), 12 parts

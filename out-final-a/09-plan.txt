@@ -1,0 +1,6 @@
+map area 0,131 1080x2117
+  speedometer              47,1697 -  204,1854  (157x157)
+  stops row                 0,1899 - 1080,2057  (1080x158)
+  map_menu_button          33,2070 -  178,2215  (145x145)
+  map_route_info_button   191,2070 -  336,2215  (145x145)
+09-plan.vh.txt: 0 finding(s), 4 parts

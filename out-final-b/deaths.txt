@@ -1,0 +1,48 @@
+12-30 08:34:02.964   156   156 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-30 08:34:02.964   156   156 I lowmemorykiller: Process polling is supported
+12-30 08:34:02.965   156   156 I lowmemorykiller: Process reaper initialized with 2 threads in the pool
+12-30 08:34:06.799   374   374 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-30 08:34:15.518   156   156 I lowmemorykiller: lmkd data connection established
+12-30 08:34:22.495   946   946 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 08:34:22.659   567   649 I ActivityManager: Process WebViewLoader-x86_64 (pid 946) has died: psvc PER 
+12-30 08:34:25.291   156   156 I lowmemorykiller: lmkd data connection established
+12-30 08:34:25.293   156   156 I lowmemorykiller: Using memevents for direct reclaim and kswapd detection
+12-30 08:34:25.293   156   156 I lowmemorykiller: lmkd data connection dropped
+12-30 08:34:25.293   156   156 I lowmemorykiller: closing lmkd data connection
+12-30 08:34:55.129   156   156 I lowmemorykiller: Kill 'com.google.android.googlesdksetup' (1507), uid 10171, oom_score_adj 999 to free 115440kB rss, 5248kB swap; reason: low watermark is breached
+12-30 08:34:55.184   567   649 I ActivityManager: Process com.google.android.googlesdksetup (pid 1507) has died: cch+99 CEM 
+12-30 08:34:55.189   156   159 W lowmemorykiller: Failed to open /proc/1507/task; errno=2: process pid(1507) might have died
+12-30 08:34:55.189   156   159 E lowmemorykiller: process_mrelease 1507 failed: No such process
+12-30 08:34:55.328  3580  3580 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-30 08:34:55.575  3580  3580 I AndroidRuntime: VM exiting with result code 0.
+12-30 08:34:56.189   567  1802 I ActivityManager: Process com.android.externalstorage (pid 2430) has died: cch+15 CEM 
+12-30 08:35:30.018   156   156 I lowmemorykiller: lmkd data connection established
+12-30 08:35:30.240   156   156 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-30 08:35:30.240   156   156 I lowmemorykiller: Properties reinitilized
+12-30 08:35:30.248  4137  4137 I lowmemorykiller: lmkd updated properties successfully
+12-30 08:35:30.249   156   156 I lowmemorykiller: lmkd data connection dropped
+12-30 08:35:30.249   156   156 I lowmemorykiller: closing lmkd data connection
+12-30 08:35:45.697   567  1805 I ActivityManager: Killing 3749:com.yetiwurks.flockfree.cyd/u0a209 (adj 0): stop com.yetiwurks.flockfree.cyd due to from pid 4301
+12-30 08:35:45.959   567  1805 I ActivityManager: Killing 3604:com.yetiwurks.flockfree.cyd:flockfree_splash/u0a209 (adj 945): stop com.yetiwurks.flockfree.cyd due to from pid 4301
+12-30 08:35:48.192  4306  4306 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-30 08:35:48.533  4306  4306 I AndroidRuntime: VM exiting with result code 0.
+12-30 08:37:26.221  4902  4902 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-30 08:37:26.250  4902  4902 I AndroidRuntime: VM exiting with result code 0.
+12-30 08:39:49.619   156   156 I lowmemorykiller: lmkd data connection established
+12-30 08:39:49.652   156   156 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-30 08:39:49.652   156   156 I lowmemorykiller: Properties reinitilized
+12-30 08:39:49.653  5525  5525 I lowmemorykiller: lmkd updated properties successfully
+12-30 08:39:49.653   156   156 I lowmemorykiller: lmkd data connection dropped
+12-30 08:39:49.653   156   156 I lowmemorykiller: closing lmkd data connection
+12-30 08:41:07.494   567  1865 I ActivityManager: Killing 4424:com.yetiwurks.flockfree.cyd/u0a209 (adj 0): stop com.yetiwurks.flockfree.cyd due to from pid 5588
+12-30 08:41:07.517   567  1865 I ActivityManager: Killing 4327:com.yetiwurks.flockfree.cyd:flockfree_splash/u0a209 (adj 955): stop com.yetiwurks.flockfree.cyd due to from pid 5588
+12-30 08:41:09.973  5644  5644 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-30 08:41:10.030  5644  5644 I AndroidRuntime: VM exiting with result code 0.
+12-30 08:44:28.820   567  1792 I ActivityManager: Killing 5681:com.yetiwurks.flockfree.cyd/u0a209 (adj 0): stop com.yetiwurks.flockfree.cyd due to from pid 6696
+12-30 08:44:28.833   567  1792 I ActivityManager: Killing 5656:com.yetiwurks.flockfree.cyd:flockfree_splash/u0a209 (adj 915): stop com.yetiwurks.flockfree.cyd due to from pid 6696
+12-30 08:44:31.276  6742  6742 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-30 08:44:31.306  6742  6742 I AndroidRuntime: VM exiting with result code 0.
+12-30 08:45:11.720   567  1260 I ActivityManager: Killing 6780:com.yetiwurks.flockfree.cyd/u0a209 (adj 0): stop com.yetiwurks.flockfree.cyd due to from pid 6900
+12-30 08:45:11.739   567  1260 I ActivityManager: Killing 6754:com.yetiwurks.flockfree.cyd:flockfree_splash/u0a209 (adj 905): stop com.yetiwurks.flockfree.cyd due to from pid 6900
+12-30 08:45:12.397  6904  6904 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-30 08:45:12.482  6904  6904 I AndroidRuntime: VM exiting with result code 0.
