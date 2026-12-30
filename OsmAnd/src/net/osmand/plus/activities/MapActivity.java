@@ -853,8 +853,10 @@ public class MapActivity extends OsmandActionBarActivity implements DownloadEven
 			ScreenLayoutMode layoutMode = ScreenLayoutMode.getDefault(this);
 			VerticalWidgetPanel panel = findViewById(R.id.map_bottom_widgets_panel);
 			boolean transparent = settings.getTransparentMapThemePreference(layoutMode).get();
-			if (panel != null && panel.getVisibility() == View.VISIBLE && panel.isAnyRowVisible() && !transparent) {
-				return ColorUtilities.getWidgetBackgroundColorId(isNightMode());
+			if (panel != null && panel.getVisibility() == View.VISIBLE && panel.isAnyRowVisible() && !transparent
+					&& !panel.isFlockFreeLandscapePanel()) {
+				// continues the panel, which follows the map's day and night, not the app's
+				return ColorUtilities.getWidgetBackgroundColorId(app.getDaynightHelper().isNightMode(MAP));
 			}
 			if (AddGpxPointBottomSheetHelper.isVisible(this)
 					|| AudioVideoNoteRecordingMenu.isVisible(this)) {

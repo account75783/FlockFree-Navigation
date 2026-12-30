@@ -14,6 +14,7 @@ All notable changes to FlockFree Navigation are documented here.
 - With the phone sideways, long street names are no longer cut off at their end.
 - With the phone sideways, the lanes no longer jump onto the turn cards.
 - After turning the phone during navigation, the status bar no longer turns into a solid strip, and there is no pale box around the turn cards.
+- The strip at the bottom edge of the screen no longer stays white at night or with the phone sideways.
 
 ## [v1.9.5] - 2026-09-11
 

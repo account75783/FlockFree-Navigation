@@ -168,7 +168,10 @@ public class VerticalWidgetPanel extends LinearLayoutEx implements WidgetsContai
 		}
 	}
 
-	private boolean isFlockFreeLandscapePanel() {
+	/**
+	 * In landscape FlockFree's widgets float on the map and the panel has no background.
+	 */
+	public boolean isFlockFreeLandscapePanel() {
 		return PluginsHelper.getEnabledPlugin(FlockFreePlugin.class) != null
 				&& !AndroidUiHelper.isOrientationPortrait(getContext());
 	}

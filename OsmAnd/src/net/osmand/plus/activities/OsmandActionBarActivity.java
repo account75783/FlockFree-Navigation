@@ -123,6 +123,19 @@ public class OsmandActionBarActivity extends OsmandInAppPurchaseActivity impleme
 		);
 	}
 
+	/**
+	 * For changes on the screen of the activity itself. An open fragment sets the color for itself,
+	 * and the activity sets it again when the fragment is closed. Runs later, so that it can be called
+	 * while the map is drawn.
+	 */
+	public void updateNavigationBarColorIfNoFragment() {
+		app.runInUIThread(() -> {
+			if (AndroidUtils.isActivityNotDestroyed(this) && getTopFragment(getSupportFragmentManager()) == null) {
+				updateNavigationBarColor();
+			}
+		});
+	}
+
 	@Nullable
 	private Fragment getTopFragment(FragmentManager fm) {
 		List<Fragment> fragments = fm.getFragments();
