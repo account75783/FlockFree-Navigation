@@ -77,6 +77,7 @@ import net.osmand.plus.views.mapwidgets.widgetinterfaces.IComplexWidget;
 import net.osmand.plus.views.mapwidgets.widgets.CoordinatesBaseWidget;
 import net.osmand.plus.views.mapwidgets.widgets.MapMarkersBarWidget;
 import net.osmand.plus.views.mapwidgets.widgets.MapWidget;
+import net.osmand.plus.views.mapwidgets.widgets.NextTurnBaseWidget;
 import net.osmand.plus.views.mapwidgets.widgets.SimpleWidget;
 import net.osmand.plus.views.mapwidgets.widgets.StreetNameWidget;
 import net.osmand.plus.widgets.TextViewEx;
@@ -836,6 +837,8 @@ public class UiUtilities {
 				return nightMode ? R.color.status_bar_main_dark : R.color.status_bar_main_light;
 			} else if (widget instanceof MapMarkersBarWidget) {
 				return R.color.status_bar_main_dark;
+			} else if (widget instanceof NextTurnBaseWidget) {
+				return -1; // a card that floats on the map, which reaches up behind the status bar
 			} else if (widget instanceof SimpleWidget || widget instanceof CoordinatesBaseWidget || widget instanceof IComplexWidget) {
 				return nightMode ? R.color.status_bar_secondary_dark : R.color.status_bar_secondary_light;
 			} else {
