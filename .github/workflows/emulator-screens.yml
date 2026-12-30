@@ -20,7 +20,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: daynight, apk_run: "52705776261", steps: steps-daynight.sh, nav_turns: "0", engine: "" }
+          - { name: final-a, apk_run: "52705776261", steps: steps.sh, nav_turns: "0", engine: "" }
+          - { name: final-b, apk_run: "52705776261", steps: steps.sh, nav_turns: "0", engine: "" }
     name: ${{ matrix.name }}
     steps:
       - name: Check out

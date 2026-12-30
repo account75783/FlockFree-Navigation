@@ -129,6 +129,7 @@ set -e
 
 timeout 120 adb logcat -d > "$OUT/logcat-all.txt" 2>/dev/null || true
 grep -E "AndroidRuntime|has died|ANR in|Killing [0-9]+:$PKG|lowmemorykiller|Out of memory|Fatal signal|am_crash" "$OUT/logcat-all.txt" | grep -v "uiautomator\|boot image\|lock profiling\|RuntimeInit\|Shutting down VM" > "$OUT/deaths.txt" || true
+grep -iE "Routing|RouteProvider|route calc|recalc|FlockFree|avoid|camera data" "$OUT/logcat-all.txt" | tail -n 3000 | cut -c1-300 > "$OUT/route.txt" || true
 tail -n 6000 "$OUT/logcat-all.txt" > "$OUT/logcat.txt"; rm -f "$OUT/logcat-all.txt"
 echo "--- the app's own crash record"; timeout 30 adb shell "tail -n 150 /data/media/0/Android/data/$PKG/files/exception.log" 2>/dev/null | tee "$OUT/exception.txt" | cut -c1-220 || true
 echo "--- crash buffer"; timeout 30 adb logcat -d -b crash 2>/dev/null | cut -c1-220 | head -n 120 || true
