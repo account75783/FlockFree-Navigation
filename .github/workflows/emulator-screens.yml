@@ -20,12 +20,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: strips-before, apk_run: "52678348014", steps: steps-strips.sh, nav_turns: "0", engine: "" }
-          - { name: strips-after, apk_run: "52692018716", steps: steps-strips.sh, nav_turns: "0", engine: "" }
-          - { name: final, apk_run: "52692018716", steps: steps.sh, nav_turns: "0", engine: "" }
-          - { name: small, apk_run: "52692018716", steps: steps-small.sh, nav_turns: "0", engine: "" }
-          - { name: sign, apk_run: "52692018716", steps: steps-sign.sh, nav_turns: "0", engine: "" }
-          - { name: crash, apk_run: "52692018716", steps: steps-crash.sh, nav_turns: "8", engine: "" }
+          - { name: live-before, apk_run: "52678348014", steps: steps-live.sh, nav_turns: "0", engine: "" }
+          - { name: live-after, apk_run: "52692018716", steps: steps-live.sh, nav_turns: "0", engine: "" }
     name: ${{ matrix.name }}
     steps:
       - name: Check out
