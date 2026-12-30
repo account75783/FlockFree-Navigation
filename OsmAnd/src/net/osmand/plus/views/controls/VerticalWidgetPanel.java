@@ -42,6 +42,7 @@ import net.osmand.plus.views.mapwidgets.widgets.LanesWidget;
 import net.osmand.plus.views.mapwidgets.widgets.MapMarkersBarWidget;
 import net.osmand.plus.views.mapwidgets.widgets.MapWidget;
 import net.osmand.plus.views.mapwidgets.widgets.NextTurnBaseWidget;
+import net.osmand.plus.views.mapwidgets.widgets.StreetNameWidget;
 import net.osmand.plus.widgets.LinearLayoutEx;
 import net.osmand.util.Algorithms;
 
@@ -463,7 +464,8 @@ public class VerticalWidgetPanel extends LinearLayoutEx implements WidgetsContai
 					showHideVerticalDivider(i, false);
 				}
 				if (widget instanceof MapMarkersBarWidget || widget instanceof LanesWidget
-						|| widget instanceof NextTurnBaseWidget) {
+						|| widget instanceof NextTurnBaseWidget
+						|| widget instanceof StreetNameWidget && isFlockFreeLandscapePanel()) {
 					// These float on the map as cards, a divider would be a line across the map.
 					rowWidgetsSupportBottomDivider = false;
 				}
