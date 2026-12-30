@@ -20,7 +20,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: v1-before, apk_run: "52572089375", steps: steps-v1.sh, nav_turns: "0", engine: "" }
+          - { name: v1-after, apk_run: "52678348014", steps: steps-v1.sh, nav_turns: "0", engine: "" }
+          - { name: v1-ui, apk_run: "52678348014", steps: steps-v1-ui.sh, nav_turns: "0", engine: "" }
+          - { name: v1-crash, apk_run: "52678348014", steps: steps-crash.sh, nav_turns: "8", engine: "v1" }
+          - { name: v2-final, apk_run: "52678348014", steps: steps.sh, nav_turns: "0", engine: "" }
     name: ${{ matrix.name }}
     steps:
       - name: Check out

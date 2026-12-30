@@ -1,15 +1,6 @@
 # "Version 1" of the map rendering engine (the old renderer draws the whole map):
 # does the app start, and do the main screens work? Sourced by run.sh.
 . "$HERE/common.sh"
-PREFS="/data/data/$PKG/shared_prefs/com.yetiwurks.flockfree.settings.xml"
-engine() {  # what the settings file says, and which map view is on screen
-  echo "  setting: $(timeout 30 adb exec-out cat "$PREFS" 2>/dev/null | grep -oE 'name="use_opengl_render" value="[a-z]+"' || echo 'use_opengl_render not stored (default)')"
-  echo "  map views: $(grep -oE '(AtlasMapRendererView|OsmAndMapSurfaceView|OsmAndMapLayersView)\{[0-9a-f]+ [VIG]' "$LASTVH" 2>/dev/null | sed -E 's/\{[0-9a-f]+ / /' | tr '\n' ';')"
-}
-problems() {  # errors of the new engine's library that did not close the app
-  timeout 60 adb logcat -d 2>/dev/null | grep -E 'UnsatisfiedLinkError|NoClassDefFoundError|ExceptionInInitializerError' | sed -E 's/^[0-9-]+ [0-9:.]+ +[0-9]+ +[0-9]+ //' | sort | uniq -c | head -n 6
-}
-
 first_start
 stamp "0. a start with the new engine (Version 2), for comparison"
 launch; sleep 30
