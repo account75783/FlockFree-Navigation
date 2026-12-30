@@ -20,12 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: freeze-old-1, apk_run: "52543898209", steps: steps-freeze.sh, nav_turns: "0" }
-          - { name: freeze-old-2, apk_run: "52543898209", steps: steps-freeze.sh, nav_turns: "0" }
-          - { name: freeze-old-3, apk_run: "52543898209", steps: steps-freeze.sh, nav_turns: "0" }
-          - { name: freeze-new-1, apk_run: "52572089375", steps: steps-freeze.sh, nav_turns: "0" }
-          - { name: freeze-new-2, apk_run: "52572089375", steps: steps-freeze.sh, nav_turns: "0" }
-          - { name: freeze-new-3, apk_run: "52572089375", steps: steps-freeze.sh, nav_turns: "0" }
+          - { name: v1-before, apk_run: "52572089375", steps: steps-v1.sh, nav_turns: "0", engine: "" }
     name: ${{ matrix.name }}
     steps:
       - name: Check out
@@ -51,6 +46,7 @@ jobs:
         env:
           STEPS: ${{ matrix.steps }}
           NAV_TURNS: ${{ matrix.nav_turns }}
+          ENGINE: ${{ matrix.engine }}
         run: bash .github/emu/run.sh
 
       - name: Keep the pictures and logs

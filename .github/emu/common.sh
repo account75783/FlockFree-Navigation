@@ -58,4 +58,6 @@ first_start() {
   owner="$(adb shell stat -c %u:%g "$dir" | tr -d '\r')"
   adb shell chown "$owner" "$dir/Us_district-of-columbia_northamerica.obf"
   adb shell am force-stop "$PKG"
+  # ENGINE=v1: every later start uses "Version 1" of the map rendering engine
+  if [ "${ENGINE:-}" = v1 ]; then setpref '' boolean use_opengl_render false; stamp "map rendering engine: Version 1"; fi
 }
