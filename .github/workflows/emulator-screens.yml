@@ -20,14 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: strips-a, apk_run: "52705776261", steps: steps-strips.sh, nav_turns: "0", engine: "" }
-          - { name: strips-b, apk_run: "52705776261", steps: steps-strips.sh, nav_turns: "0", engine: "" }
-          - { name: strips-c, apk_run: "52705776261", steps: steps-strips.sh, nav_turns: "0", engine: "" }
-          - { name: final, apk_run: "52705776261", steps: steps.sh, nav_turns: "0", engine: "" }
-          - { name: small, apk_run: "52705776261", steps: steps-small.sh, nav_turns: "0", engine: "" }
-          - { name: sign, apk_run: "52705776261", steps: steps-sign.sh, nav_turns: "0", engine: "" }
-          - { name: extra, apk_run: "52705776261", steps: steps-extra.sh, nav_turns: "0", engine: "" }
-          - { name: crash, apk_run: "52705776261", steps: steps-crash.sh, nav_turns: "8", engine: "" }
+          - { name: daynight, apk_run: "52705776261", steps: steps-daynight.sh, nav_turns: "0", engine: "" }
     name: ${{ matrix.name }}
     steps:
       - name: Check out
