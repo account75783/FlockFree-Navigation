@@ -55,6 +55,7 @@ public class MapHudLayout extends FrameLayout {
 	private static final float TOP_BAR_MAX_WIDTH_PERCENTAGE_PORTRAIT = 0.5f;
 	private static final float TOP_BAR_MAX_WIDTH_PERCENTAGE_LANDSCAPE = 0.6f;
 	private static final float FLOCKFREE_TOP_BAR_MAX_WIDTH_PERCENTAGE_LANDSCAPE = 0.36f;
+	private static final int FLOCKFREE_SEARCH_BUTTON_SPACE_DP = 130; // the button ends at 116 dp, plus a grid cell of space
 
 	private static final Log LOG = PlatformUtil.getLog(MapHudLayout.class);
 
@@ -734,6 +735,11 @@ public class MapHudLayout extends FrameLayout {
 
 				int targetWidth = (int) (totalWidth * FLOCKFREE_TOP_BAR_MAX_WIDTH_PERCENTAGE_LANDSCAPE);
 				leftMargin = topButtonsMargin; // the warning sign, the widest thing beside the panel, needs 110 dp
+				View searchButton = findViewById(R.id.flockfree_search_bar);
+				if (searchButton != null && searchButton.getVisibility() == VISIBLE) {
+					// Otherwise the panel pushes the button down onto the warning sign.
+					leftMargin = Math.max(leftMargin, (int) (dpToPx * FLOCKFREE_SEARCH_BUTTON_SPACE_DP));
+				}
 				int minRightMargin = Math.max(defaultMargin, rightWidth > 0 ? rightWidth + panelsMargin : 0);
 				rightMargin = Math.max(minRightMargin, totalWidth - leftMargin - targetWidth);
 			} else if (shouldCenterVerticalPanels()) {
@@ -763,6 +769,8 @@ public class MapHudLayout extends FrameLayout {
 				params.leftMargin = leftMargin;
 				params.rightMargin = rightMargin;
 				panel.setLayoutParams(params);
+				// The panel can move without a new size, which nothing else tells the other parts.
+				refresh();
 			}
 		}
 	}
