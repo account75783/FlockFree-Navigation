@@ -97,6 +97,7 @@ public class MapInfoLayer extends OsmandMapLayer implements ICoveredScreenRectPr
 	private WindowInsetsCompat lastWindowInsets;
 
 	private boolean isContentVisible = false;
+	private boolean isBottomPanelVisible = false;
 
 	public MapInfoLayer(@NonNull Context context, @NonNull RouteLayer layer) {
 		super(context);
@@ -159,6 +160,7 @@ public class MapInfoLayer extends OsmandMapLayer implements ICoveredScreenRectPr
 			mapDisplayPositionManager.updateMapDisplayPosition(true);
 
 			resetCashedTheme();
+			isBottomPanelVisible = false;
 			widgetRegistry.clearWidgets();
 
 			mapHudLayout = null;
@@ -182,6 +184,11 @@ public class MapInfoLayer extends OsmandMapLayer implements ICoveredScreenRectPr
 	}
 
 	private void onBottomWidgetPanelChanged(boolean isVisible) {
+		MapActivity mapActivity = getMapActivity();
+		if (mapActivity != null && isBottomPanelVisible != isVisible) {
+			isBottomPanelVisible = isVisible;
+			mapActivity.updateNavigationBarColorIfNoFragment();
+		}
 		if (bottomFragmentContainer != null) {
 			boolean bottomFragmentVisible = bottomFragmentContainer.getChildCount() > 0;
 			if (bottomFragmentVisible) {
@@ -494,6 +501,7 @@ public class MapInfoLayer extends OsmandMapLayer implements ICoveredScreenRectPr
 				container.updateColors(verticalWidgetsState);
 			}
 			androidAutoMapPlaceholderView.updateNightMode(nightMode);
+			mapActivity.updateNavigationBarColorIfNoFragment();
 		}
 	}
 
